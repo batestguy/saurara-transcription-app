@@ -1,0 +1,7 @@
+# ticket scratch — briefs and progress files are never published
+.agent/*-brief.md
+.agent/*-progress.md
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
