@@ -1,738 +1,368 @@
-Combined Saurara + Saurara Insights: agent-ready workflow
-This is a combined workflow for two separate products that share one contract:
+﻿# Saurara + Saurara Insights: phased workflow
 
-Saurara is the offline Android transcription product. It records or imports long Hausa/English interviews, transcribes verbatim with speaker labels, supports fast human correction, tidies the text, translates to English, and exports to NGO formats and ODK.
+One public repository, two products, one contract. The products stay distinct; the versioned export contract is their only link. A contract change must update both sides together.
 
-Saurara Insights is a lightweight, offline analytics lens. It reads Saurara transcript exports and produces a one-page Transcript Analytics Brief with descriptive statistics and charts. It does not transcribe, does not run AI, does not code qualitative data, and does not use a server.
+## Products and scope
 
-They remain separate repositories and separate products. The combined workflow coordinates them through one versioned export contract. Do not modify one repository from the other; log cross-repo needs as issues with a proposed minimal change.
+### `app/` — Saurara
 
-Scope decisions carried into this workflow:
+An offline Android app for recording or importing long Hausa/English interviews, producing verbatim transcripts with speaker labels, correcting and tidying text, translating to English, and exporting NGO formats and ODK data.
 
-Read-back to the speaker is removed.
+### `insights/` — Saurara Insights
 
-Hausa TTS and the DeepSeek layer are removed.
+A static, offline analytics app. It reads Saurara exports and creates a one-page Transcript Analytics Brief with descriptive statistics and charts. It does not transcribe, run AI, code qualitative data, or use a server.
 
-Training uploads, consent for uploads, redaction, and the relay are deferred to an optional later phase.
+### `shared/` — contracts
 
-A minimal recording consent screen remains in Saurara.
+Versioned transcript-export and edit-log contracts, each documented in prose and JSON Schema 2020-12. Saurara writes these exports; Insights reads them.
 
-Saurara keeps the edit log locally and can export it as JSON. That edit log is the bridge to both Saurara Insights and future retraining.
+The first release excludes read-back to the speaker, Hausa TTS, the DeepSeek layer, training uploads, upload consent, redaction, and a relay. A minimal per-recording consent screen in Hausa and English stays in Saurara. The edit log stays local and can be exported as JSON for Insights; any retraining use is optional and later.
 
-Saurara Insights is descriptive only. It must warn on small samples and must not imply qualitative coding rigour or statistical significance.
+## Target architecture
 
-Work one phase at a time. Stop at each phase’s Hoped achievement and report before moving on. Some phases can overlap after the contract exists, but the agent should treat the sequence below as the safe default.
+### Saurara
 
-Architecture to research first
-Before building, the agent should investigate and document these high-level architecture choices. No code is required at this stage; the output is a short architecture note in each repository’s decisions document.
+- Capacitor app with plain HTML/JS screens for Projects, Recordings, Transcript, Editor, Exports, and Settings.
+- Native Android plugin wrapping sherpa-onnx for voice activity detection, speech recognition, and speaker labels.
+- Foreground-service orchestrator with progress notification, screen-off support, and checkpoint/resume for recoverable interruptions.
+- Local-first storage for projects, recordings, chunks, speakers, turns, words, edits, installed models, and settings.
+- Model manager that downloads on Wi-Fi only, verifies checksums, swaps models atomically, keeps the previous model, and supports rollback.
+- Exporter for DOCX, PDF, NVivo TSV, MAXQDA, ATLAS.ti via SRT/VTT, direct SRT/VTT, and the shared transcript contract.
+- ODK bridge that accepts an audio intent from ODK Collect and returns transcript text and status; document the path for long-running jobs.
+- No secrets or telemetry; offline by default.
 
-Saurara architecture
+### Saurara Insights
 
-A Capacitor app with plain HTML/JS screens for Projects, Recordings, Transcript, Editor, Exports, and Settings.
+- Static Progressive Web App with no server, database, authentication, or runtime network calls.
+- Client-side contract validator and batch loader for one or more Saurara transcript exports.
+- Pure metrics engine for talk-time balance, answer-length distribution, language mix, low-confidence rate, edit density, and cohort comparison.
+- Licence-safe chart renderer or hand-rolled SVG.
+- One-page, print-friendly brief with self-contained HTML and PDF export.
+- Manifest and service worker for installable offline use when served over HTTPS or localhost.
+- No transcript text in logs or telemetry; no AI coding or generic spreadsheet chart builder.
 
-A native Android engine plugin that wraps sherpa-onnx for voice activity detection, speech recognition, and speaker labels.
+## Shared contract
 
-A foreground-service orchestrator that runs transcription with a progress notification, survives screen-off, and resumes after process death.
+- Transcript export: schema version, Saurara and model versions, project header, speakers and roles, turns with timestamps and confidence, optional per-turn language tags, edit log, totals, and export settings including the confidence threshold and language-tag availability.
+- Edit-log export: old word, new word, time, turn index, word index, and edit type.
+- Version handling: reject unknown major versions and warn on minor versions.
+- Degradation: if language tags or speaker roles are missing, the export and brief show the limitation; neither product guesses.
+- Privacy: no audio, real transcripts with personal data, tokens, or keystores in the public repository. Fixtures are synthetic or consented mock data only.
+
+## How to use this spec
 
-A local-first storage layer for projects, recordings, chunks, speakers, turns, words, edits, installed models, and settings.
+Work in phase order and stop at each phase’s “Done when” point before starting the next. Treat the sequence as the safe default even where later work could overlap.
 
-A model manager that downloads on Wi-Fi only, verifies checksums, swaps models atomically, keeps the previous model, and supports rollback.
+## Phase 0 — Shared foundations and contract
 
-An exporter that produces DOCX, PDF, NVivo TSV, MAXQDA, ATLAS.ti via SRT/VTT, SRT/VTT, and the shared transcript export contract.
+**Goal:** Establish one public repository, document the shared contract, start the licence audit, and prepare the real 4 GB Android phone for testing.
 
-An ODK bridge that accepts an audio intent from ODK Collect and returns transcript text and status, with a documented approach for long-running transcription.
+**Key questions**
+- What fields, version rules, optional data and privacy limits belong in the transcript and edit-log contracts?
+- How will the export represent speaker roles, confidence threshold, model version, and language-tag availability? What limitation is shown when tags are unavailable?
+- Which planned components need licence checks: Capacitor, sherpa-onnx, Silero VAD, Opus-MT, SQLite, test tools, charting candidates, and PWA helpers?
+- Is the device matrix ready: one real 4 GB phone for speed and battery tests, plus an emulator for UI work?
+- Is a Hugging Face account/org available for private model storage, and what is known about its free quota? What static host is planned for Insights?
+- How will hand-checked mock interviews and read-speech test sets stay separate, with no real personal data in the repository?
+
+**Deliverables**
+- One public repository with an Apache 2.0 licence, README, `AGENTS.md`, decisions document, starter licence audit, and `shared/` prose contracts plus JSON Schemas.
+- A transcript-export and edit-log contract covering versions, required and optional fields, degradation, and privacy.
+- Licence checks dated for the planned components; keep the Hugging Face free-quota status marked unverified.
+- A free Hugging Face account/org for private model storage, a documented Insights hosting plan, and a test-data policy.
+- A real phone in developer mode and an emulator configured.
+- A recorded decision that the shared contract is the only link between `app/` and `insights/`.
+
+**Done when (Hoped achievement):** The single-repository documents and shared contract are in place, the licence audit is started, and the phone and emulator are ready. No app code yet.
 
-No secrets in the app. No telemetry. Offline by default.
+## Phase 1 — Saurara model bake-off
 
-Saurara Insights architecture
+**Goal:** Choose a starting speech model, voice activity detector, speaker-label model, and confidence approach that fit a 4 GB phone.
 
-A static Progressive Web App. No server, no database, no authentication, no network calls at runtime.
-
-A client-side contract validator and batch loader that accepts one or many Saurara transcript exports.
-
-A pure metrics engine that computes talk-time balance, answer-length distribution, language mix, low-confidence rate, edit density, and cohort comparison.
-
-A chart renderer using a licence-safe library or hand-rolled SVG.
-
-A one-page brief renderer with print-friendly CSS and an exportable self-contained HTML or PDF.
-
-A service worker and manifest for offline install.
-
-No transcript text in logs or telemetry. No AI coding. No generic spreadsheet chart builder.
-
-Shared contract to research and define
-
-One versioned transcript export contract per transcript, including schema version, Saurara version, model version, project header block, speakers with roles, turns with timestamps and confidence, optional per-turn language tags, edit log, totals, and export settings such as the confidence threshold and whether language tags are available.
-
-One versioned edit-log export contract with old word, new word, time, turn index, word index, and edit type.
-
-A clear rule that the contract is the only coupling. Saurara exports it; Saurara Insights consumes it.
-
-A degradation rule: if Saurara cannot provide per-turn language tags, the export says so, and Insights shows the limitation instead of guessing.
-
-A privacy rule: no audio, no real transcripts with PII, no tokens, and no keystores in either repository. Fixtures are synthetic or consented mock data only.
-
-Phase 0. Shared foundations and contract
-Goal: two well-organised repositories, a documented contract, a licence audit started, and a real 4 GB Android phone ready for testing.
-
-Investigate:
-
-Confirm the two-repository layout and the boundary between them.
-
-Define the transcript export contract and edit-log export contract in prose and in a versioned schema document. Decide how schema versions are handled: reject unknown major versions, warn on minor versions.
-
-Decide how Saurara will represent speaker roles, confidence threshold, language availability, and model version in the export.
-
-Investigate whether Saurara can provide per-turn language tags from model output, recording settings, or a simple heuristic. If not, record the degradation path.
-
-Confirm the licence rule and record the starter audit for planned components: Capacitor, sherpa-onnx, Silero VAD, Opus-MT, SQLite, test frameworks, charting library candidates, and PWA helpers.
-
-Confirm the test device matrix: one real 4 GB Android phone for speed and battery, plus one emulator for UI work.
-
-Confirm the Hugging Face organisation for private model storage and the static hosting plan for Insights.
-
-Decide the test-data policy: mock interviews are recorded and hand-checked; read-speech test sets are kept separate; no real PII in repositories.
-
-Achieve:
-
-Two repositories, each with Apache 2.0 licence, README, agent rules document, decisions document, licence audit document, and placeholder contract documents.
-
-A written contract covering transcript export and edit log export, including versioning, required fields, optional fields, degradation rules, and privacy rules.
-
-A starter licence audit with dates checked.
-
-A test phone in developer mode and an emulator configured.
-
-A clear decision on how the two products communicate and what each repository owns.
-
-Resources:
-
-Capacitor documentation.
-
-sherpa-onnx documentation.
-
-Android foreground-service documentation.
-
-JSON Schema documentation for contract design.
-
-Apache 2.0 licence text.
-
-Hugging Face organisation setup.
-
-The original Saurara research and design document.
-
-Hoped achievement: both repositories exist, the shared contract is documented in prose, the licence audit is started, and the test phone is ready. No app code yet.
-
-Phase 1. Saurara model bake-off
-Goal: an evidence-based choice of starting speech model, voice activity detector, speaker-label model, and confidence threshold for a 4 GB phone.
-
-Investigate:
-
-Test data: FLEURS Hausa test split, Common Voice Hausa test split, FLEURS English test split, and five to ten mock interviews recorded in Hausa, English, and mixed speech with hand-checked transcripts. Treat the mock interviews as the most important evidence because read-speech benchmarks make every model look better than it is.
-
-Candidate speech models and their licences: Whisper base and small, CLEAR Global w2v-BERT 2.0 Hausa, Meta Omnilingual CTC 300M, Gemma 4 E2B as a possible laptop option, and Whisper large-v3 as a teacher model. Recheck each licence before bundling. Refuse non-commercial, research-only, or custom-capped licences.
-
-Speaker-label models available through sherpa-onnx and their licences. Choose a phone-feasible option or document a fallback to editor-assigned speaker labels.
-
-Voice activity detection with Silero VAD and its Android integration path.
-
-Confidence calibration: how word-level confidence is produced, what threshold defines low confidence, and how the threshold is stored and exported.
-
-Phone measurements for a 30-minute file: time taken, peak memory, battery used, and model file size.
-
-Evaluation design: word error rate and character error rate per file and overall, reported separately for Hausa, English, and mixed speech.
-
-Achieve:
-
-An evaluation script or notebook that scores a model against a test manifest and reports word error rate and character error rate for Hausa, English, and mixed speech separately.
-
-A Colab notebook that downloads the free test splits and scores at least one baseline end to end.
-
-Results for at least four candidate models, including phone measurements where relevant.
-
-A written bake-off report naming the starting model, the speaker-label model, the voice activity detector, and the default confidence threshold.
-
-Licence audit updated with each model and date checked.
-
-Resources:
-
-FLEURS dataset page.
-
-Common Voice dataset page.
-
-sherpa-onnx documentation.
-
-Hugging Face PEFT documentation for later fine-tuning context.
-
-Silero VAD licence and documentation.
-
-Mock interview recordings made for this project.
-
-Hoped achievement: a clear results table with word error rate, character error rate, speed, memory, and size, separated by language condition, plus a named starting model and a documented confidence threshold.
-
-Phase 2. Saurara first model
-Goal: a first Saurara model fine-tuned on free, commercially usable data that beats the raw starting model on the test sets, exported for phone use, and published with a model card.
-
-Investigate:
-
-Training data and licences: Common Voice Hausa train split, FLEURS Hausa train split, NaijaS2ST Hausa audio with text, and synthetic speech from HanwaTTS-v2. Leave out TWB Voice or CLEAR Global Hausa data until a licence is confirmed. Keep synthetic data under half.
-
-Fine-tuning approach: LoRA or QLoRA settings, memory limits on free Colab, checkpoint cadence, and resumability after disconnect.
-
-Real-world holdout: reserve a slice of mock interviews that is never trained on and use it as the primary progress measure.
-
-Gate definition: a new model passes only if it beats the current model on Hausa, is no worse on English, and does not regress on mixed speech. The gate should evaluate both the real-world holdout and the read-speech test sets.
-
-Export path: merge the adapter into the base model and export to an int8 phone format that sherpa-onnx can load.
-
-Model card contents: data used, licences, test scores by language condition, date, known limitations, and any share-alike note.
-
-Achieve:
-
-A Colab fine-tuning notebook that uses only the approved datasets and saves checkpoints to Google Drive.
-
-A gate script or notebook that compares a new model against the current model using the agreed criteria.
-
-A first model exported to a phone-loadable format and verified on the 4 GB phone.
-
-A model card published in the private Hugging Face repository.
-
-Licence audit updated with dataset licences and dates.
-
-Resources:
-
-Hugging Face PEFT documentation.
-
-HanwaTTS-v2 model page.
-
-NaijaS2ST dataset page.
-
-Google Colab free tier and Google Drive for checkpoints.
-
-The bake-off report from Phase 1.
-
-Hoped achievement: the first model passes the gate against the raw starting model, runs on the phone, and has a complete model card.
-
-Phase 3. Saurara Android app and speech engine
-Goal: an app that records or imports a long interview and produces a verbatim transcript with speaker labels, fully offline, without being stopped by Android.
-
-Investigate:
-
-Audio pipeline: recording format, sample rate, mono conversion, import of compressed audio, permission flow, and storage limits.
-
-Voice activity detection chunking: settings for minimum speech, minimum silence, and maximum chunk length; how to cut at pauses and avoid cutting mid-word.
-
-Speaker-label integration: whether diarization runs per chunk or over the whole file, how speaker identities are stabilised across chunks, and how the editor renames or reassigns them.
-
-Foreground service behaviour on modern Android: notification channel, service type, battery optimisation, wake lock, restart after process death, and what happens when the user swipes the app away.
-
-Checkpoint and resume: save progress per chunk and per turn so a crash or process kill resumes where it stopped. Define what partial means.
-
-Local storage design: projects, recordings, chunks, speakers, turns, words, edits, models, and settings. Every transcript must store the model version that made it.
-
-Model manager: download on Wi-Fi only, checksum verification, atomic swap, previous model kept for rollback, and storage location.
-
-Confidence storage: word-level confidence and turn-level average confidence, using the threshold from Phase 1.
-
-Speaker role defaults: first speaker as interviewer and others as respondent, with editor override. Record the default in the decisions document.
-
-Minimal consent: a recording consent screen in Hausa and English per speaker, limited to transcription permission for the recording. Upload consent is deferred.
-
-Accessibility and low-literacy UX: large tap targets, clear icons, Hausa interface strings where practical, and minimal text on primary screens.
-
-Storage retention: what happens when the phone is full and how audio can be deleted after export.
-
-Achieve:
-
-A Capacitor app with Projects, Recordings, and Transcript screens.
-
-A native Android engine plugin that runs voice activity detection, recognition, and speaker labels through sherpa-onnx.
-
-Transcription as a foreground service with a progress notification that continues with the screen off.
-
-Chunked transcription with checkpoints and resume after app close or process death.
-
-Local storage implemented with the model version stored on every transcript.
-
-Model manager with Wi-Fi-only download, checksum check, and rollback.
-
-Minimal consent screen in Hausa and English, recorded per recording.
-
-Licence audit updated with speaker-label and voice-activity licences.
-
-Device test: a 60-minute Hausa interview on the 4 GB phone finishes with the screen off, shows speaker labels, and survives the app being closed halfway.
-
-Resources:
-
-Capacitor plugin documentation.
-
-sherpa-onnx Android documentation.
-
-Android foreground-service documentation.
-
-Silero VAD documentation.
-
-SQLite or Room documentation.
-
-The Saurara research transcript template.
-
-Hoped achievement: a 60-minute interview completes on the 4 GB phone with the screen off, speaker labels appear, the app survives being closed halfway, and the consent record is saved.
-
-Phase 4. Saurara transcript editor and edit log
-Goal: a person can check and fix a transcript quickly, and every edit is recorded as first-class data.
-
-Investigate:
-
-Turn display: speaker, timestamp, and text; tap any word to play that moment; accuracy of word-to-audio mapping.
-
-Confidence display: underline low-confidence words using the threshold from Phase 1 and allow the editor to change the threshold in settings.
-
-Speaker operations: rename, merge turns, split turns, and reassign a turn. Decide how each operation is persisted and logged.
-
-Notes: insert inaudible, crosstalk, or laughter notes at a timestamp and decide how notes interact with the verbatim layer and exports.
-
-Verbatim layer and edit log: keep the verbatim layer unchanged; record old word, new word, time, turn index, word index, and edit type for every edit. Decide whether undo and redo are supported and how they map to the edit log.
-
-Header block: project, identifier, date, place, interviewer, languages, and consent, editable in the editor.
-
-Search and filter: find low-confidence words, find speaker turns, and jump to a timestamp.
-
-Speed features: keyboard shortcuts, bulk operations, and next-turn navigation.
-
-Accessibility: large tap targets, clear focus states, and Hausa interface strings where practical.
-
-Edit-log export: export the edit log as JSON for local analysis and for the future retraining path. This is also the bridge to Saurara Insights.
-
-Achieve:
-
-A transcript editor screen with speaker turns, tap-to-play, low-confidence underlining, speaker rename, merge, split, notes, header block, and search.
-
-Edit log saved locally with the agreed fields, and undo or redo mapped to the log.
-
-Edit-log JSON export.
-
-A test showing that a 30-minute transcript can be corrected faster than typing it from scratch, with the edit history saved and exportable.
-
-Resources:
-
-Saurara research transcript template.
-
-Web Audio API documentation for tap-to-play.
-
-Local database documentation.
-
-The shared edit-log contract from Phase 0.
-
-Saurara Insights contract document for edit-log shape.
-
-Hoped achievement: correcting a 30-minute transcript is faster than typing it, the edit history is saved, and the edit log exports as JSON.
-
-Phase 5. Saurara tidy, English translation, and exports
-Goal: the downloadable English transcript, plus the original and side-by-side versions, in the formats NGOs actually use, and a clean export for Saurara Insights.
-
-Investigate:
-
-Tidy rules: filler lists for Hausa and English, false-start detection, and basic punctuation rules. Decide whether rules are enough for the first version or whether a small punctuation model is needed. Show every change side by side and allow undo. Never overwrite the verbatim layer.
-
-English translation: Opus-MT Hausa to English running on the phone. Check model size and speed on the 4 GB phone. English turns pass through unchanged. Mark machine-translated text as such in the editor and in exports.
-
-Translation quality: run translation on mock interviews and a sample of read-speech data; record quality notes and failure modes.
-
-Export formats: English DOCX and PDF by default; original and side-by-side on request; NVivo TSV with timespan, content, and speaker columns; MAXQDA with speaker name at paragraph start and time stamps; ATLAS.ti via SRT or VTT; SRT and VTT directly.
-
-DOCX template: include the header block and mark machine-translated sections.
-
-Share sheet: share through Android’s share sheet without the app needing internet itself.
-
-Saurara Insights export: produce the transcript export contract and the edit-log export contract, including the confidence threshold and the language-tag availability flag.
-
-Import tests: NVivo and MAXQDA files must import cleanly into each tool’s free trial.
-
-Achieve:
-
-A tidy step with a change view and undo.
-
-Opus-MT Hausa to English running on the phone, with machine-translated text marked.
-
-Exports for English DOCX and PDF, original and side-by-side, NVivo TSV, MAXQDA, ATLAS.ti via SRT/VTT, SRT/VTT, and the shared export contract.
-
-Share sheet integration.
-
-One interview exports to all formats, and the NVivo and MAXQDA files import cleanly into each tool’s free trial.
-
-Translation quality notes recorded.
-
-The export contract validates against the Phase 0 definition.
-
-Resources:
-
-Opus-MT Hausa to English model page.
-
-CTranslate2 documentation.
-
-DOCX and PDF library documentation.
-
-NVivo and MAXQDA free trials for import tests.
-
-Android share sheet documentation.
-
-The shared contract from Phase 0.
-
-Hoped achievement: one interview exports to all required formats, the NVivo and MAXQDA files import cleanly, and the transcript export satisfies the shared contract for Saurara Insights.
-
-Phase 6. Saurara Insights ingest and validation
-Goal: Saurara Insights can read one or many Saurara transcript exports, validate them, and reject invalid input with clear errors.
-
-Investigate:
-
-Delivery format: single file, batch folder, or manifest. Propose a simple batch manifest and document it.
-
-Schema version handling: reject unknown major versions, warn on minor versions, and show the schema version in the brief.
-
-Optional fields: language tags, confidence, and edit log may be missing. Decide how each missing field degrades without crashing.
-
-Privacy: the parser must not log transcript text to the console or any telemetry.
-
-Validation approach: use a small schema validator or a hand-written validator. Choose the lightest licence-safe option.
-
-Batch limits: how many transcripts can be loaded at once, and what warning appears for very large batches.
-
-Achieve:
-
-A parser and validator that turn Saurara exports into normalised transcript objects.
-
-A batch loader that accepts multiple files or a manifest.
-
-Clear error messages for missing required fields, wrong types, and unsupported schema versions.
-
-Test fixtures for a valid single transcript, a valid batch, and several invalid cases.
-
-Tests for parser, validator, and batch loader.
-
-Documentation of accepted input and error behaviour.
-
-Resources:
-
-JSON Schema documentation.
-
-A licence-safe validator or a hand-written validator.
-
-Synthetic fixtures based on the shared contract.
-
-Mock interview exports from Saurara once available.
-
-A test framework with a permissive licence.
-
-Hoped achievement: a valid Saurara export loads and validates, invalid exports fail with clear errors, tests pass, and no transcript text is logged.
-
-Phase 7. Saurara Insights metrics engine
-Goal: all first-version metrics compute correctly from normalised transcripts with documented formulas, thresholds, and edge cases.
-
-Investigate:
-
-Talk-time balance: share of words and share of turns per speaker per transcript; how to handle empty turns or overlapping turns.
-
-Answer-length distribution: respondent turns only; mean, median, lower and upper quartiles, minimum, and maximum; how to identify the respondent from speaker roles; fallback when roles are missing.
-
-Language mix: proportion of turns and words tagged Hausa, English, or mixed; how to handle code-switched turns; how to degrade when language tags are unavailable.
-
-Low-confidence rate: percentage of words below the export’s confidence threshold; what to do if only turn-level confidence exists; document the approximation.
-
-Edit density: number of edit-log entries per 100 words; separate substitution, insertion, deletion, and note if available.
-
-Cohort comparison: which metrics to compare across transcripts, minimum sample size for display, and how to warn on small samples.
-
-Descriptive statistics only: decide how to present mean, median, quartiles, and proportions without implying significance.
-
-Determinism: metrics must not mutate input and must produce the same result for the same input.
-
-Achieve:
-
-A metrics module with pure functions for every first-version metric.
-
-A metrics document with formulas, thresholds, edge cases, and limitations.
-
-Known-answer fixtures and unit tests for each metric.
-
-Per-transcript and cohort-level summary objects.
-
-Graceful handling of missing language tags, missing roles, zero turns, and missing edit logs.
-
-Resources:
-
-The shared contract from Phase 0.
-
-Mock interview exports or synthetic fixtures.
-
-Standard statistical definitions for mean, median, quartiles, proportions, and interquartile range.
-
-The metrics document template.
-
-Hoped achievement: every first-version metric computes correctly on fixtures, formulas are documented, edge cases are handled without crashes, and tests pass.
-
-Phase 8. Saurara Insights brief and offline app
-Goal: a one-page Transcript Analytics Brief with readable charts for a single transcript and a cohort, delivered as an installable offline app.
-
-Investigate:
-
-Charting approach: a licence-safe charting library or hand-rolled SVG. Confirm the licence against the shared rule. Prefer the smallest option that supports stacked bars, distribution or box plot, ranked bar or heatmap, and small multiples.
-
-One-page layout: header with project, transcript identifier, model version, schema version, and date; metric cards for talk balance, answer length, language mix, low-confidence rate, and edit density; charts; cohort comparison; and a limitations footnote.
-
-Cohort view: small multiples and a table that shows sample size and warns on small samples.
-
-Accessibility: colour-blind-safe palette, clear labels, alternative text, and print-friendly styling.
-
-Offline behaviour: no external fonts, no content delivery network, no network calls at runtime. The app works from a local file and from static hosting.
-
-Export: self-contained HTML with inline styles and SVG, and print-to-PDF. Optional JSON summary export.
-
-Progressive Web App setup: manifest, service worker, offline cache, and install instructions.
-
-Privacy: no telemetry and no transcript text in logs.
-
-Achieve:
-
-A one-page brief layout for a single transcript.
-
-A cohort comparison view with sample-size warnings.
-
-Chart components for all first-version metrics.
-
-A colour-blind-safe palette and print styling.
-
-A progressive web app manifest and service worker that cache the app shell.
-
-Self-contained HTML export and print-to-PDF.
-
-A test that the app works offline from a local file and from static hosting with the network disabled.
-
-Resources:
-
-Charting library documentation, after licence check.
-
-Colour-blind-safe palette references.
-
-Progressive Web App documentation.
-
-A licence-safe service worker helper if used.
-
-Static hosting documentation.
-
-The metrics engine from Phase 7.
-
-Hoped achievement: a batch of sample transcripts renders a complete brief, charts are readable in print, the app installs as an offline progressive web app, and no network calls are made at runtime.
-
-Phase 9. ODK integration
-Goal: an enumerator using ODK Collect can record inside a form and get the transcript back into the form; a Central-based NGO can pull submissions, transcribe in a batch, and write back.
-
-Investigate:
-
-The ODK intent contract: action name, audio input, transcript output, status output, error output, and result codes. Document it in the shared contract.
-
-Long-running transcription: a 30 to 90 minute file cannot finish synchronously inside an intent. Decide between returning a job identifier and delivering the result later through a content provider or file, or using a shorter synchronous path for short clips. Document the limits.
-
-Example XLSForm with an audio question, a hidden transcript field, and a transcript status field.
-
-ODK Central authentication, listing submissions, downloading audio attachments, batch transcription, and write-back. Confirm the submission-edit flow and any deprecated-identifier requirement.
-
-Offline behaviour: the Collect callout must work offline; the Central pull requires network and should queue and retry.
-
-NGO guide: how to add Saurara to an existing form.
-
-Achieve:
-
-An intent filter that lets ODK Collect’s external appearance launch Saurara with an audio file and return transcript text and status.
-
-An example XLSForm.
-
-ODK Central pull: list submissions, download audio attachments, and transcribe in a batch.
-
-ODK Central write-back: update the transcript field or add a comment, using the documented edit flow.
-
-An NGO guide for adding Saurara to an existing form.
-
-A test form on a free ODK Central account that round-trips: record in Collect, transcript lands in the submission.
-
-The intent contract documented in the shared contract.
-
-Resources:
-
-ODK Collect external intent documentation.
-
-ODK Central API documentation.
-
-XLSForm documentation.
-
-A free ODK Central account for testing.
-
-The shared contract from Phase 0.
-
-Hoped achievement: a test form on a free ODK Central account round-trips, the intent contract is documented, and the NGO guide is written.
-
-Phase 10. End-to-end validation with NGO-style reviewers
-Goal: prove the combined handoff from Saurara to Saurara Insights on real mock interviews and validate the brief with NGO-style reviewers.
-
-Investigate:
-
-How Saurara will expose the export: a button in the editor, a batch export, or a documented menu path. Coordinate across repositories through the contract only.
-
-What a programme manager, monitoring and evaluation officer, or qualitative researcher asks when triaging a batch of transcripts. Interview two or three reviewers and map their questions to metrics.
-
-The minimum useful batch size for cohort comparison and how to warn on small samples.
-
-Which limitations reviewers care about: privacy, language tags, confidence threshold, respondent identification, and small sample size.
-
-Whether the brief answers triage questions without implying qualitative coding or statistical significance.
-
-Achieve:
-
-Five or more mock interview transcripts exported from Saurara through the shared contract.
-
-Those exports loaded into Saurara Insights and rendered as briefs.
-
-Reviewer feedback collected with a short template and used to iterate on metrics, charts, and limitations.
-
-An end-to-end usage document covering how to export from Saurara and import into Saurara Insights.
-
-A limitations document covering language tags, confidence threshold, respondent roles, small samples, and descriptive-only scope.
-
-A sample dataset with no personal data for demonstrations.
-
-Any Saurara contract gaps logged as issues with a proposed minimal change.
-
-Resources:
-
-Mock interviews from Saurara Phase 1 or new recordings.
-
-Reviewer feedback template.
-
-Usage and limitations document templates.
-
-The shared contract.
-
-Saurara Insights brief output.
-
-Hoped achievement: Saurara export to Saurara Insights brief works end to end on five or more transcripts, reviewers can answer triage questions from the brief, limitations are documented, and contract gaps are logged.
-
-Phase 11. Optional later phase: edit-log analysis and retraining
-Goal: only if the project later needs model improvement from real corrections. The transcription product and the analytics lens work without this phase.
-
-Investigate:
-
-The minimal path: local edit-log analysis from the JSON export. Decide what patterns matter, such as edit density, common corrections, and low-confidence regions.
-
-The full path: whether uploads are worth the privacy and infrastructure cost. If pursued, investigate consent for model improvement and storage outside Nigeria, redaction of names, phone numbers, places, and identifiers, audio silencing using word timestamps, NGO admin approval, a relay that holds the Hugging Face token, withdrawal and deletion, and legal review under the Nigeria Data Protection Act.
-
-Whether monthly retraining should ship merged models or adapter-only updates, depending on what the phone runtime can apply.
-
-The gate for any future model release: must beat the current model on the real-world holdout and read-speech test sets, and must not regress on English.
-
-Achieve, minimal path:
-
-An offline analysis script or notebook that reads edit-log exports and reports edit density and common correction patterns.
-
-Documentation that this is local-only and requires no uploads.
-
-Achieve, full path only if chosen:
-
-A consent flow with separate choices for transcription, model improvement, and storage outside Nigeria.
-
-A redaction and review flow.
-
-An NGO admin approval screen.
-
-A relay that holds secrets outside the app.
-
-End-to-end deletion.
-
-Privacy documents reviewed by a Nigerian data protection professional.
-
-One full retraining cycle that passes or fails the gate correctly.
-
-Resources:
-
-Nigeria Data Protection Act explainer.
-
-Hugging Face private dataset documentation.
-
-A free Hugging Face Space or small free-tier server for a relay, only if the full path is chosen.
-
-The edit-log contract and Saurara Insights contract.
-
-Hoped achievement: the minimal path reports edit patterns from local edit logs; the full upload and retraining path is explicitly optional and only built after consent, redaction, relay, and legal review are in place.
-
-Phase 12. Release, documentation, and licence audit
-Goal: two public, documented, licence-clean releases that work together through the shared contract.
-
-Investigate:
-
-Final licence audit for every dependency in both repositories: charting library, validator, test framework, progressive web app helper, speech models, speaker-label models, voice activity detector, translation model, and datasets. Record licence and date checked. Refuse non-commercial, research-only, or custom-capped components.
-
-Confirm no audio, no real transcripts with personal data, no model weights, no tokens, and no keystores are in either repository.
-
-Confirm the README, usage document, limitations document, metrics document, contract document, and decisions document are accurate.
-
-Confirm the sample brief and sample export use synthetic or consented mock data only.
-
-Confirm the combined workflow is reproducible: export from Saurara, import into Saurara Insights, render the brief.
-
-Achieve:
-
-Complete documentation in both repositories.
-
-Licence audit complete and dated.
-
-Static hosting for Saurara Insights and a tagged release for both repositories.
-
-A sample brief and a sample export with no personal data.
-
-Cross-links between the repositories that point to the shared contract.
-
-A release note that states what is in scope and what is deferred: no read-back, no DeepSeek, no uploads in the first release.
-
-Resources:
-
-Apache 2.0 licence text.
-
-Static hosting documentation.
-
-Release and tagging documentation.
-
-The licence audit checklist from Phase 0.
-
-The end-to-end validation results from Phase 10.
-
-Hoped achievement: both repositories are public, documented, licence-clean, and tagged; the sample Saurara export renders a Saurara Insights brief; and the deferred features are clearly stated.
-
-Cross-cutting rules for the agent
-Work one phase at a time and stop at each Hoped achievement before moving on.
-
-Keep the two products separate. The shared contract is the only coupling.
-
-Never commit audio, real transcripts with personal data, model weights, tokens, API keys, or keystores.
-
-Check every model, dataset, and library licence before adding it. Allowed: MIT, Apache 2.0, BSD, CC0, and CC-BY. CC-BY-SA is allowed only with a share-alike note in the model card and licence audit. Refuse non-commercial, research-only, or custom user-cap licences.
-
-No secrets in the Android app. No telemetry in either product. No network calls in Saurara Insights at runtime.
-
-Everything a user needs works offline. Online features must fail gracefully and queue.
-
-Keep test data and training data separate. Never train on a test file. Hold back mock interviews as a real-world test set.
-
-Every transcript stores the model version that made it.
-
-Degrade gracefully when optional data is missing, especially language tags and speaker roles. Show the limitation in the brief instead of guessing.
-
-Saurara Insights is descriptive only. Warn on small samples. Do not imply qualitative coding or statistical significance.
-
-Do not build read-back, Hausa TTS, DeepSeek, or the training-upload pipeline in the first release. They are removed or deferred.
-
-Write tests for evaluation, gate, exports, parser, metrics, and redaction if the optional full path is ever built.
-
-Log cross-repository needs as issues with a proposed minimal change. Do not modify the other repository directly.
-
-Final progression summary
-The combined workflow moves from shared foundations to a working transcription product, then to an analytics lens that reads its output, then to ODK integration, then to end-to-end validation, and finally to release. The first release is deliberately narrow: offline Hausa/English interview transcription with a fast human editor, NGO-ready exports, ODK round-trip, and a one-page transcript analytics brief. The deferred features are explicitly out of scope until consent, redaction, relay, and legal review are in place.
-
-The strongest recruiter signal comes from the pair: Saurara shows systems integration, hard device constraints, model engineering, privacy maturity, and shipping discipline; Saurara Insights shows statistical reasoning, pipeline thinking, domain judgment, and product discipline. Together they tell one coherent story: building the missing middle of the NGO data pipeline between collection and analysis.
+**Key questions**
+- Compare FLEURS Hausa and English test splits with five to ten hand-checked mock interviews in Hausa, English, and mixed speech. Treat the mock interviews as the main real-world evidence.
+- Common Voice moved from Hugging Face to Mozilla Data Collective in October 2025, with an account and new terms. Re-plan access for Phases 1 and 2; do not assume the old Hugging Face download path works.
+- Compare Whisper base/small and large-v3 (MIT), CLEAR Global w2v-BERT 2.0 Hausa (CC-BY-SA-4.0; add the share-alike note), and Meta Omnilingual CTC 300M (Apache-2.0). Gemma 4 E2B is Apache-2.0 but has no verified sherpa-onnx path; keep it as a laptop/teacher option, not a phone candidate. Recheck the exact model card before bundling.
+- Refuse RevAI reverb diarization because its licence is non-commercial. Assess pyannote segmentation plus a 3D-Speaker embedding as candidates, verify the shipped licence files, and keep editor-assigned labels as fallback.
+- Test Silero VAD’s Android path. Its docs say MIT, but one badge image says CC BY-NC; resolve this against the licence text.
+- Calibrate the word-confidence threshold and decide what the editor and export do when a CTC model provides no word-level confidence. Allow “confidence unavailable” in the shared contract.
+- Measure a 30-minute file on the phone: processing time, peak memory, battery use, and model size.
+- Report word error rate and character error rate per file and overall, separately for Hausa, English, and mixed speech.
+
+**Deliverables**
+- Evaluation script or notebook using a test manifest, with separate Hausa, English, and mixed-speech scores.
+- Colab notebook that accesses the approved test splits through their current terms and scores at least one baseline end to end.
+- Results for at least four candidate models, including phone measurements where relevant.
+- Bake-off report naming the starting model, speaker-label approach, VAD, default threshold, and fallback when word confidence is unavailable.
+- Licence audit updated with each model and the date checked.
+
+**Done when (Hoped achievement):** A results table compares error rates, speed, memory, and model size by language condition; the starting model, speaker-label approach, VAD, and confidence handling are documented.
+
+## Phase 2 — Saurara first model
+
+**Goal:** Fine-tune a first model on approved, commercially usable data; pass the agreed gate, export it for phone use, and publish its model card.
+
+**Key questions**
+- Which training data and licences are approved: Common Voice Hausa, FLEURS Hausa (CC-BY-4.0), NaijaS2ST Hausa audio/text (CC-BY-4.0), and HanwaTTS-v2 synthetic speech (MIT, with an underlying-rights caveat)? Keep synthetic data under half. Confirm Common Voice’s Mozilla Data Collective access and terms; do not assume a Hugging Face download. Leave out TWB Voice and CLEAR Global Hausa data until their licences are confirmed.
+- How will LoRA or QLoRA fit free Colab memory, save checkpoints to Google Drive, and resume after disconnects?
+- Which mock interviews are held out from training and used as the primary real-world measure?
+- Does a candidate beat the current model on Hausa, avoid regression on English, and avoid regression on mixed speech on both the real-world holdout and read-speech tests?
+- Can the adapter be merged and exported to an int8 format that sherpa-onnx can load on the phone?
+- Does the model card list data, licences, scores by language condition, date, limitations, and any share-alike requirement?
+
+**Deliverables**
+- Colab fine-tuning notebook using only approved data and saving checkpoints to Google Drive.
+- Gate script or notebook comparing a candidate with the current model on the agreed criteria.
+- First phone-loadable model, tested on the 4 GB phone.
+- Model card in the private Hugging Face repository.
+- Licence audit updated with dataset licences and dates checked.
+
+**Done when (Hoped achievement):** The first model passes the gate against the raw starting model, runs on the phone, and has a complete model card.
+
+## Phase 3 — Saurara Android app and speech engine
+
+**Goal:** Record or import a long interview and produce an offline verbatim transcript with speaker labels, with recovery behaviour tested against Android’s service limits.
+
+**Key questions**
+- What recording format, sample rate, permissions, and storage limits are needed? Decode imported audio with Android `MediaExtractor`/`MediaCodec` to 16 kHz mono PCM; Silero VAD expects 16 kHz.
+- Which sherpa-onnx Android path will be used: prebuilt JNI libraries or a built AAR?
+- How should VAD set minimum speech, minimum silence, and maximum chunk length so it cuts at pauses without cutting words?
+- Should diarization run per chunk or over the whole file, how will speaker IDs stay stable, and how will the editor rename or reassign them?
+- How will the foreground service handle notification channel, battery settings, wake lock, and restart? Android 14+ requires a declared service type: `microphone` for live capture; `mediaProcessing` and `dataSync` have 6-hour and 24-hour limits. Android Task Manager “Stop” kills the app without a callback; test and document swipe-away/restart behaviour, which is not yet verified.
+- How will checkpoints save progress per chunk and turn, resume after recoverable crashes or process death, and define partial results?
+- How will local storage hold projects, recordings, chunks, speakers, turns, words, edits, models, and settings while recording the model version for every transcript? If using `@capacitor-community/sqlite`, account for its SQLCipher behaviour even when unencrypted; compare it with native Room/SQLite.
+- How will the model manager download on Wi-Fi only, check checksums, swap atomically, keep the previous model, and support rollback?
+- How will word and turn-level confidence use Phase 1’s threshold and represent unavailable word confidence?
+- Should the first speaker default to interviewer and later speakers to respondents, with editor override? Record the choice.
+- How will the minimal Hausa/English consent screen record permission for each recording? Upload consent remains out of scope.
+- What low-literacy and accessibility support is needed: large tap targets, clear icons, Hausa strings where practical, and little text on primary screens?
+- What happens when storage is full, and how can audio be deleted after export?
+
+**Deliverables**
+- Capacitor app with Projects, Recordings, and Transcript screens.
+- Native Android plugin that runs VAD, speech recognition, and speaker labels through sherpa-onnx.
+- Foreground-service transcription with a progress notification and screen-off operation.
+- Chunk checkpoints and resume after recoverable app closure or process death; document that Task Manager “Stop” kills the app without a callback.
+- Local storage with the model version saved on every transcript.
+- Wi-Fi-only model manager with checksum checks and rollback.
+- Minimal Hausa/English consent screen recorded per recording.
+- Licence audit updated for speaker-label and VAD components.
+- Device test of a 60-minute Hausa interview on the 4 GB phone, including screen-off use, speaker labels, and recovery after a halfway interruption; separately record the Task Manager Stop and swipe-away/restart behaviour.
+
+**Done when (Hoped achievement):** The 60-minute interview completes on the phone with the screen off, shows speaker labels, and resumes after a recoverable interruption; consent is saved, and Android stop/restart limits are documented.
+
+## Phase 4 — Saurara transcript editor and edit log
+
+**Goal:** Let a person check and correct a transcript quickly while recording every edit as first-class data.
+
+**Key questions**
+- How should each turn show its speaker, timestamp, and text, and how accurately can tapping a word play the matching audio?
+- How should low-confidence words use Phase 1’s threshold, and can the editor change that threshold in settings?
+- How are speaker rename, turn merge/split, and speaker reassignment persisted and recorded?
+- How do timestamped inaudible, crosstalk, and laughter notes interact with the unchanged verbatim layer and exports?
+- How will the edit log record old word, new word, time, turn index, word index, and edit type? How do undo and redo map to it?
+- Which header fields are editable: project, identifier, date, place, interviewer, languages, and consent?
+- How can people find low-confidence words, find speaker turns, jump to a timestamp, use shortcuts or bulk actions, and move to the next turn accessibly?
+- How will the JSON edit-log export follow the shared contract for Insights? Any retraining use remains optional and later.
+
+**Deliverables**
+- Editor screen with speaker turns, tap-to-play, low-confidence underlining, speaker rename, merge/split, notes, header block, and search.
+- Local edit log with the agreed fields and undo/redo mapped to the log.
+- JSON edit-log export that follows the Phase 0 contract.
+- Test showing that a 30-minute transcript can be corrected faster than typing it from scratch, with history saved and exportable.
+
+**Done when (Hoped achievement):** Correcting a 30-minute transcript is faster than typing it, the edit history is saved, and the edit log exports as JSON.
+
+## Phase 5 — Saurara tidy, English translation, and exports
+
+**Goal:** Produce downloadable English, original, and side-by-side transcripts in NGO formats, plus clean exports for Insights.
+
+**Key questions**
+- Which Hausa and English filler lists, false-start rules, and punctuation rules are enough for the first tidy step? If a model is needed, show every change side by side, allow undo, and never overwrite the verbatim layer.
+- Can `Helsinki-NLP/opus-mt-ha-en` run on the phone? The model exists, but no ready Android runner has been verified; de-risk this blocker early. Check size and speed on the 4 GB phone, pass English turns through unchanged, and mark machine-translated text in the editor and exports.
+- What quality issues and failure modes appear on mock interviews and read-speech samples?
+- Which output formats and layouts are needed: English DOCX/PDF by default; original and side-by-side on request; NVivo TSV with timespan, content, and speaker; MAXQDA with speaker name at paragraph start and timestamps; ATLAS.ti via SRT/VTT; and direct SRT/VTT.
+- Does the DOCX template include the header block and mark translated sections? Can Android’s share sheet work without the app needing internet?
+- Do the transcript and edit-log exports follow the Phase 0 contracts, with confidence threshold and language-tag availability in the transcript export?
+- Do NVivo and MAXQDA files import cleanly in each tool’s free trial?
+
+**Deliverables**
+- Tidy step with change view and undo, without changing the verbatim layer.
+- On-phone Hausa-to-English translation with machine-translated text marked.
+- English DOCX/PDF, original and side-by-side versions, NVivo TSV, MAXQDA, ATLAS.ti via SRT/VTT, direct SRT/VTT, and both shared contract exports.
+- Android share-sheet integration.
+- One interview exported to all formats; NVivo and MAXQDA imports tested.
+- Translation quality notes and an export that validates against the Phase 0 contract.
+
+**Done when (Hoped achievement):** One interview exports to all required formats, NVivo and MAXQDA imports work, and the transcript export satisfies the shared contract for Insights.
+
+## Phase 6 — Saurara Insights ingest and validation
+
+**Goal:** Read and validate one or more Saurara transcript exports, and reject invalid input with clear errors.
+
+**Key questions**
+- Should input be a single file, batch folder, or manifest? Define and document a simple batch manifest.
+- How will unknown major schema versions be rejected, minor versions warned about, and the schema version shown in the brief?
+- How should missing language tags, confidence, or edit logs degrade without a crash?
+- How will parsing avoid putting transcript text in console logs or telemetry?
+- Should validation use a small schema validator or a hand-written check? Ajv (MIT) supports JSON Schema 2020-12 through `ajv/dist/2020`; standalone output can reduce the bundle, and a hand-written validator is acceptable while the schema stays small. Check the exact licence before adding a dependency.
+- How many transcripts can be loaded at once, and what warning appears for very large batches?
+
+**Deliverables**
+- Parser and validator that normalise Saurara exports.
+- Batch loader for multiple files or a manifest.
+- Clear errors for missing fields, wrong types, and unsupported schema versions.
+- Synthetic fixtures for a valid single export, a valid batch, and invalid cases.
+- Tests for parser, validator, and batch loader.
+- Documentation of accepted input and error behaviour.
+
+**Done when (Hoped achievement):** Valid exports load, invalid exports fail with clear errors, tests pass, and no transcript text is logged.
+
+## Phase 7 — Saurara Insights metrics engine
+
+**Goal:** Compute each first-version metric correctly from normalised transcripts, with documented formulas, thresholds, and edge cases.
+
+**Key questions**
+- Talk-time balance: what are each speaker’s shares of words and turns, and how are empty or overlapping turns handled?
+- Answer length: for respondent turns, how are mean, median, lower/upper quartiles, minimum, and maximum calculated? How is a respondent identified, and what happens when roles are missing?
+- Language mix: what shares of turns and words are Hausa, English, or mixed? How are code-switched turns represented, and what happens when tags are unavailable?
+- Low-confidence rate: what percentage of words falls below the exported threshold? If only turn-level confidence exists, document the approximation.
+- Edit density: how many edit-log entries occur per 100 words? Separate substitutions, insertions, deletions, and notes where available.
+- Cohort comparison: which metrics are compared, what minimum sample is shown, and how are small samples warned about?
+- How should mean, median, quartiles, and proportions be presented as descriptive statistics without implying significance?
+- How will metric functions avoid mutating input and return the same result for the same input?
+
+**Deliverables**
+- Metrics module with pure functions for every first-version metric.
+- Metrics document with formulas, thresholds, edge cases, and limitations.
+- Known-answer fixtures and unit tests for each metric.
+- Per-transcript and cohort-level summary objects.
+- Graceful handling of missing language tags, missing roles, zero turns, and missing edit logs.
+
+**Done when (Hoped achievement):** Every first-version metric works on fixtures, formulas and limits are documented, edge cases do not crash, and tests pass.
+
+## Phase 8 — Saurara Insights brief and offline app
+
+**Goal:** Deliver a readable one-page Transcript Analytics Brief for one transcript or a cohort, with both a file-openable report and an installable offline app.
+
+**Key questions**
+- Which licence-safe chart option supports the planned stacked bars, box plots, heatmaps, and small multiples? Vega-Lite (BSD-3) is the only option verified here for all four offline; recheck its licence before use.
+- Does the brief show project, transcript identifier, model version, schema version, and date; metric cards for talk balance, answer length, language mix, low-confidence rate, and edit density; charts; cohort comparison; and a limitations footnote?
+- Can the cohort view use small multiples and a table with sample size and small-sample warnings?
+- Are the palette, labels, alternative text, and print styling accessible and colour-blind-safe?
+- Keep two delivery modes: a self-contained HTML file with inline styles and SVG that opens from `file://`, and an installable PWA served over HTTPS or localhost. Service workers cannot register from `file://`.
+- Can the PWA use a manifest, service worker, and offline cache without external fonts, a CDN, runtime network calls, telemetry, or transcript text in logs?
+- Can the brief print to PDF, and should it also export a JSON summary? Which static host will serve the PWA (for example, GitHub Pages or Cloudflare Pages Free)?
+
+**Deliverables**
+- One-transcript brief and cohort comparison view with sample-size warnings.
+- Chart components for all first-version metrics, accessible palette, and print styling.
+- PWA manifest and service worker that cache the app shell.
+- Self-contained HTML export for `file://`, print-to-PDF, and optional JSON summary.
+- Separate offline tests for the file-openable HTML and the PWA served over HTTPS/localhost; verify no runtime network calls.
+
+**Done when (Hoped achievement):** Sample transcripts render a complete brief, charts print clearly, the PWA installs and works offline from its supported host, and the self-contained HTML opens from `file://`.
+
+## Phase 9 — ODK integration
+
+**Goal:** Let an enumerator send audio from ODK Collect to Saurara and return transcript text; let a Central-based NGO pull submissions, transcribe in batches, and write back.
+
+**Key questions**
+- What are the intent action, audio input, transcript/status/error outputs, and result codes? Check Collect’s external-app intent (`ex:action(extras)`), returning text through a `value` extra or ClipData URI; use a group intent for multiple fields. Document the contract in `shared/`.
+- A 30–90 minute file cannot finish synchronously in an intent. Should Saurara return a job ID and later provide a file/content URI, or use a shorter synchronous path for short clips? Document limits.
+- Does the example XLSForm need an audio question, hidden transcript field, and transcript status field?
+- How will Central authentication, submission listing, audio attachments, batch transcription, and write-back work? Listing has no paging/filtering; attachments use the attachments subresource; auth uses a session Bearer token, and App Users cannot call admin/edit APIs.
+- Write-back must use a full-XML PUT with a `deprecatedID` node. On a stale 409, re-read the current XML/`instanceId` first. PATCH only changes `reviewState`; no submission-comment endpoint has been verified.
+- Confirm a no-cost ODK Central account option before relying on it; a free tier is unverified. Do not assume a paid tier without approval.
+- Collect callouts must work offline. Central pulls need a network and should queue and retry. What should the NGO guide say about adding Saurara to an existing form?
+
+**Deliverables**
+- Intent filter that launches Saurara with audio and returns transcript text and status.
+- Example XLSForm.
+- Central pull for submissions and audio attachments, with batch transcription.
+- Transcript-field write-back using the documented full-XML PUT flow; do not promise comments unless an endpoint is verified.
+- NGO guide for adding Saurara to an existing form.
+- Round-trip test form on the confirmed no-cost Central option. If no such option is available, pause for a decision rather than assume paid service.
+- Intent contract documented in `shared/`.
+
+**Done when (Hoped achievement):** The confirmed no-cost test form round-trips from Collect to Central, the intent contract is documented, and the NGO guide is written.
+
+## Phase 10 — End-to-end validation with NGO-style reviewers
+
+**Goal:** Validate the Saurara-to-Insights handoff on mock interviews and test the brief with NGO-style reviewers.
+
+**Key questions**
+- How will Saurara expose exports: an editor button, batch export, or documented menu path? Keep the shared contract as the only link between the products.
+- What do a programme manager, monitoring and evaluation officer, or qualitative researcher ask when triaging transcripts? Interview two or three reviewers and map their questions to metrics.
+- What is the minimum useful cohort size, and how should the brief warn on small samples?
+- Which limits matter to reviewers: privacy, language tags, confidence threshold, respondent roles, and sample size?
+- Does the brief support triage without implying qualitative coding or statistical significance?
+
+**Deliverables**
+- Five or more mock interview transcripts exported through the shared contract.
+- Those exports loaded into Insights and rendered as briefs.
+- Short reviewer feedback template and an iteration on metrics, charts, and limitations.
+- End-to-end usage guide for exporting from Saurara and importing into Insights.
+- Limitations document covering language tags, confidence threshold, respondent roles, small samples, and descriptive-only scope.
+- Demonstration dataset with no personal data.
+- Record any contract gaps and propose a minimal shared-contract change that updates both products together.
+
+**Done when (Hoped achievement):** The end-to-end handoff works on five or more transcripts, reviewers can answer triage questions from the brief, limitations are documented, and contract gaps have a proposed paired change.
+
+## Phase 11 — Optional later phase: edit-log analysis and retraining
+
+**Goal:** Consider this phase only if real corrections are later needed for model improvement. Saurara and Insights work without it; uploads are not part of the first release.
+
+**Key questions**
+- For the minimal path, which patterns matter in a local analysis of JSON edit logs: edit density, common corrections, or low-confidence regions?
+- Only if the owner later chooses the full path: are uploads worth their privacy and infrastructure costs? How would separate model-improvement consent, storage location, redaction of names/phone numbers/places/identifiers, audio silencing by word timestamps, NGO approval, a secret-holding relay, withdrawal, and deletion work?
+- Any storage outside Nigeria is subject to Part VIII of the Nigeria Data Protection Act 2023. What legal review and no-cost hosting option are required before proceeding?
+- If monthly retraining is considered, should updates ship merged models or adapters, based on what the phone runtime can use?
+- Does any future model beat the current model on the real-world holdout and read-speech tests without regressing on English?
+
+**Deliverables — minimal local path**
+- Offline script or notebook that reads edit-log exports and reports edit density and common correction patterns.
+- Documentation that the analysis is local-only and requires no uploads.
+
+**Deliverables — full path only if chosen**
+- Separate consent choices for transcription, model improvement, and storage outside Nigeria.
+- Redaction and review flow, NGO admin approval, relay that keeps the Hugging Face token outside the app, and end-to-end deletion.
+- Privacy documents reviewed by a Nigerian data protection professional.
+- One retraining cycle that passes or fails the agreed gate correctly.
+
+**Done when (Hoped achievement):** The optional local path reports patterns from edit logs. The full upload and retraining path stays unbuilt unless explicitly chosen and consent, redaction, relay, deletion, and legal review are in place.
+
+## Phase 12 — Release, documentation, and licence audit
+
+**Goal:** Release both products from one public repository, documented and licence-checked, working together through the shared contract.
+
+**Key questions**
+- Have all dependencies in `app/` and `insights/` been checked and dated: charting, validation, tests, PWA helpers, speech and speaker models, VAD, translation, and datasets? Refuse non-commercial, research-only, or custom-capped components.
+- Is the repository free of audio, real transcripts with personal data, model weights, tokens/API keys, and keystores?
+- Are the README, usage, limitations, metrics, contract, and decisions documents accurate?
+- Do the sample brief and export use synthetic or consented mock data only?
+- Can someone reproduce the handoff: export from Saurara, import into Insights, render the brief?
+
+**Deliverables**
+- Complete documentation for both products in the one repository.
+- Complete, dated licence audit.
+- Insights hosted statically and the single repository released with a tag.
+- Sample brief and sample export with no personal data.
+- Links between the product documentation and the shared contract.
+- Release note stating what is included and deferred, including no read-back, no Hausa TTS, no DeepSeek, and no uploads in the first release.
+
+**Done when (Hoped achievement):** The single public repository is documented, licence-checked, and tagged; the sample Saurara export renders in Insights; and deferred features are clearly stated.
+
+## Cross-cutting rules
+
+- Work one phase at a time; stop at its “Done when” point before moving on.
+- Keep one public repository with two products and one shared contract. The contract is their only coupling; every contract change updates `app/` and `insights/` together.
+- Never commit audio, real transcripts with personal data, model weights, tokens/API keys, keystores, or personal names in transcripts. Use synthetic or consented mock fixtures only.
+- Check and date each model, dataset, and library before adding it. Allowed licences: MIT, Apache 2.0, BSD, CC0, and CC-BY. CC-BY-SA needs a share-alike note in the model card and audit. Refuse non-commercial, research-only, or custom user-cap licences.
+- Keep secrets out of the app; use no telemetry in either product; make no runtime network calls from Insights; never log transcript text. Core app and Insights workflows must work offline. Network-dependent work must fail gracefully and queue or retry.
+- Keep test and training data separate. Never train on a test file; reserve mock interviews as the real-world holdout. Store the model version on every transcript.
+- Degrade, do not guess: missing language tags or speaker roles must appear as limitations in exports and briefs.
+- Keep Insights descriptive. Warn on small samples; do not imply qualitative coding or statistical significance. State the limits of each published artifact.
+- Reject unknown major contract versions, warn on minor versions, and show the schema version in the brief.
+- First-release exclusions: read-back, Hausa TTS, DeepSeek, training uploads, upload consent, redaction, and relay. Keep only the minimal per-recording consent screen in Hausa and English.
+- Test evaluation, model gates, exports, parsing, and metrics. Add redaction tests only if the optional full upload path is later approved.

@@ -17,8 +17,7 @@ scaffolding when a phase needs it.
 ## Read first
 
 - `Saurara.txt` — the phased spec (source of truth for scope, deliverables, phase order and the
-  "Cross-cutting rules" near the end). It is being cleaned of the old "two separate repositories"
-  wording; the folders above win where it still says that.
+  "Cross-cutting rules" near the end), cleaned 17 Dec 2026 to the one-repo, three-folder shape.
 - `.agent/` — per-ticket scratch. `*-brief.md` and `*-progress.md` are gitignored. Ignore stale
   notes from earlier tickets (e.g. `T3-progress.md`) — they are not project state.
 
@@ -118,5 +117,5 @@ scaffolding when a phase needs it.
 
 ## Next step
 
-Phase 0 only: clean `Saurara.txt`, write the contract docs + JSON Schemas in `shared/`, a
-decisions document, starter licence audit, and README. No app code.
+Phase 0 only: write the contract docs + JSON Schemas in `shared/`, a decisions document, starter
+licence audit, and README. No app code.
