@@ -1,0 +1,164 @@
+# Saurara — decisions
+
+Date: 17 December 2026
+Updated: 19 December 2026 (after the independent review and contract fix pass).
+
+This document records the Phase 0 decisions. Items that need confirmation or further checking are marked below.
+
+## 1. The shared contract is the only link
+
+**Decision:** `app/` writes the transcript-export and edit-log formats in `shared/`; `insights/` reads them. These contracts are the only link between the products. A change to either contract must update both sides together.
+
+**Why:** The transcript-export format defines the data Saurara writes and Insights reads. The edit log has one shape, whether it is included in a transcript export or saved on its own.
+
+**Status:** decided.
+
+**Sources:** `Saurara.txt` (“Shared contract”); `shared/transcript-export.md` (“Transcript export contract”, “Validation and privacy”); `shared/edit-log.md` (“Edit-log contract”).
+
+## 2. One repository, documents first
+
+**Decision:** The planned repository shape is one public repository with `app/`, `insights/`, and `shared/`. Phase 0 is documents only; no application code is added yet. Keep one instruction file, `AGENTS.md`, and one project state file; do not make parallel copies.
+
+**Why:** The spec keeps the products separate and links them only through the shared contract. Phase 0 establishes the documents before implementation.
+
+**Status:** decided for repository shape and Phase 0 scope. The required single state file has no chosen filename in the current project instructions; its name is pending owner confirmation.
+
+**Sources:** `Saurara.txt` (“Products and scope”, “Phase 0”, “How to use this spec”); `AGENTS.md` (“Read first”).
+
+## 3. Version and missing-data rules
+
+**Decision:** Reject an export with an unknown major contract version; accept an unfamiliar minor version with a warning. Every transcript must record the exact speech-model version that produced it. Show missing language tags or speaker roles as limitations; never infer them. If word- or turn-level confidence is unavailable, state that it is unavailable and keep its reason; do not replace it with a made-up score. A missing embedded edit log makes the export invalid: show a validation error, calculate no edit metrics, and do not substitute an empty log.
+
+**Why:** These rules protect compatibility and keep the brief from treating missing information as known.
+
+**Status:** decided.
+
+**Sources:** `Saurara.txt` (“Shared contract”, “Cross-cutting rules”); `shared/transcript-export.md` (“Versioning”, “Speakers”, “Turns and words”, “Confidence and export settings”); `shared/edit-log.md` (“Versioning”).
+
+## 4. Insights hosting and offline delivery
+
+**Decision:** Use free static hosting for the installable Insights app, with GitHub Pages or Cloudflare Pages Free as the options. Provide two modes: a self-contained HTML file that opens from `file://`, and an installable app served over HTTPS or localhost. Insights must have no application server, database, runtime network calls, or telemetry. Keep Insights descriptive. Warn on small samples; do not imply qualitative coding or statistical significance. Network-dependent work must fail gracefully and queue or retry.
+
+**Why:** A browser service worker, which supports the installable offline app, cannot register from `file://`. The single-file report and hosted app therefore need separate delivery modes.
+
+**Status:** decided for the free static-hosting plan and two modes; free-tier terms unverified; pending owner confirmation for the host choice.
+
+**Sources:** `Saurara.txt` (“Target architecture”, “Cross-cutting rules”, Phase 8); `AGENTS.md` (“PWA vs file:// conflict”, “Privacy/offline invariants”, “Degrade, don't guess”).
+
+## 5. Test-data policy
+
+**Decision:** Keep training data and test data in separate directories. Never train on a test file. Hand-checked mock interviews are the held-out real-world test set. The public repository must contain no audio, real transcripts with personal data, model weights, tokens or API keys, keystores, or personal names in committed transcripts. Fixtures must be synthetic or consented mock data.
+
+**Why:** Separating the test set protects the evaluation from training contamination. Keeping private material out of the public repository protects participants.
+
+**Status:** decided.
+
+**Sources:** `Saurara.txt` (Phases 1–2, “Cross-cutting rules”); `AGENTS.md` (“Public repo, never commit”, “Data discipline”).
+
+**Decision:** On 19 December 2026, the owner chose to proceed with Phase 1 scoring on read-speech test sets only: FLEURS Hausa (`ha_ng`, `test`) and FLEURS English (`en_us`, `test`). The 5–10 hand-checked mock interviews do not exist yet. They remain the reserved real-world holdout when they exist and must never be used for training. NaijaS2ST Hausa is excluded until a held-out split is defined. Common Voice remains unresolved pending its registered-account route.
+
+**Why:** The selected FLEURS test sets contain read speech only. There is no mixed-speech test data, so that condition is recorded as not measured.
+
+**Status:** This is a limitation of every Phase 1 result. Every Phase 1 score is read-speech only and is not real-world interview evidence.
+
+**Sources:** Owner decision (19 December 2026); `evaluation/test-manifest.csv` (FLEURS, NaijaS2ST, mixed-speech and mock-interview rows); `.agent/T13-phase1-plan.md` (“U2”, “Risks”).
+
+## 6. Private model storage
+
+**Decision:** The plan is to use a free Hugging Face account or organisation for private model storage. Account setup has not been confirmed. The free quota is unverified; no quota amount is claimed.
+
+**Why:** Phase 0 names private model storage as a deliverable, but the available free quota has not been established.
+
+**Status:** pending owner confirmation for account or organisation setup; unverified for the free quota.
+
+**Sources:** `Saurara.txt` (Phase 0); `AGENTS.md` (“Working environment”).
+
+## 7. Device matrix
+
+**Decision:** The test plan calls for a real Android phone with 4 GB of memory, in developer mode, for speed, battery, and foreground-service tests, plus a free emulator for user-interface work. Neither device setup has been confirmed.
+
+**Why:** The real phone is needed for on-device performance and service checks; the emulator is for user-interface work.
+
+**Status:** pending owner confirmation.
+
+**Status update (19 December 2026):** The owner reports that the phone is set to developer mode; this has not been independently checked. The emulator setup is only partly in place: Android Studio 2026.2.3.7 was unpacked from a zip without running an installer, and the SDK command-line tools, platform tools, and emulator package are present. The Android 37.2 Google APIs x86_64 system image was not downloaded; the download was cancelled at the owner's request. No virtual device has been created, the acceleration check has not been run, and the emulator has not booted. Whether Windows Hypervisor Platform is enabled remains unverified. The Phase 0 “emulator ready” item is not yet met. See `.agent/T29-report.md` for resume steps.
+
+**Sources:** `Saurara.txt` (Phase 0); `AGENTS.md` (“Working environment”).
+
+## 8. Cost
+
+**Decision:** Owner requirement: keep the target at $0/month. Do not add a paid dependency or metered API without explicit owner approval.
+
+**Why:** This keeps the project within the owner’s cost requirement. For ODK Central, Phase 9 says, “Do not assume a paid tier without approval”.
+
+**Status:** decided.
+
+**Sources:** Owner requirement (zero monthly cost; no paid dependency or metered API without explicit approval); `Saurara.txt` (Phase 9: “Do not assume a paid tier without approval”).
+
+## 9. First-release exclusions
+
+**Decision:** Exclude read-back to the speaker, Hausa text-to-speech, the DeepSeek layer, training uploads, upload consent, redaction, and relay from the first release. Keep a minimal consent screen for each recording in Hausa and English.
+
+**Why:** These are the first-release boundaries set in the spec; the per-recording consent screen is the stated exception.
+
+**Status:** decided.
+
+**Sources:** `Saurara.txt` (“Products and scope”, “Cross-cutting rules”); `AGENTS.md` (“Out of scope for the first release”).
+
+## 10. Open risks carried into later phases
+
+**Decision:** Carry these items forward and do not treat them as resolved:
+
+- **Common Voice (Phases 1–2):** It moved to Mozilla Data Collective in October 2025. Confirm the current access route and terms; do not assume the former Hugging Face path works.
+- **Silero VAD (Phase 1):** The licence audit records the source licence as MIT based on the licence text. Confirm that MIT covers the model weights and exact bundled files before use.
+- **Opus-MT Hausa-to-English (Phase 5):** The model exists, but no ready Android runner has been verified. De-risk this early in Phase 5.
+- **Android swipe-away and restart (Phase 3):** Behaviour remains unverified.
+- **ODK Central (Phase 9):** A free tier and a submission-comment endpoint remain unverified.
+
+**Why:** These items affect access, licensing, or later product behaviour and need checking before the project relies on them.
+
+**Status:** decided to carry them forward; the listed access, licence, and behaviour details remain unverified or need checking.
+
+**Sources:** `AGENTS.md` (“Verified facts to build on”); `LICENCE-AUDIT.md` (dated licence checks).
+
+## 11. Contract details settled 19 December 2026
+
+**Decision:** The version 1.0 contracts now specify:
+
+- The transcript project's `place`, `interviewer`, and `interviewDate` fields are optional and may be strings or `null`. Root-level `consentRecorded` is required. `languageSetting` is a closed set: `ha`, `en`, `both`, or `null`.
+- A turn's optional `language` tag is a closed set: `ha`, `en`, or `mixed`.
+- `wordCount` counts non-empty whitespace-separated pieces in turn text; `alignedWordCount` counts word records. Per-100-word rates, language shares, and edit density use `wordCount`; the word-level confidence rate uses `alignedWordCount`. A turn-confidence proxy uses whitespace-counted words and must be labelled as an approximation.
+- Edit types include `note` and `header_edit`. Adding an edit type requires a minor-version bump to both contracts.
+- A transcript export without `editLog` is invalid. Insights shows a validation error, computes no edit metrics, and does not substitute an empty log. For an unknown edit type from a later minor version, a reader warns and excludes that edit's contribution to edit metrics rather than rejecting the whole log solely for that type.
+- Readers must check that edit-log references exist in the stated revision; merge turns are adjacent; a split lists one source turn and its `affectedTurnIndices` equals `[turnIndex]`; revisions form a complete chain; affected-turn indices are ordered; and a merge uses its first affected turn as `turnIndex`. A failure invalidates the log; Insights shows a validation error and computes no edit metrics. Readers must also check transcript indices, unique speaker IDs and references, turn time ordering, and recomputed totals.
+- Phase 6 must compare the embedded and standalone `editRecord` definitions for equality and assert JSON Schema `date` and `date-time` formats.
+
+**Status:** The contract details are decided; the equality and format checks remain for Phase 6.
+
+**Sources:** `shared/transcript-export.md` (“Project header”, “Turns and words”, “Confidence and export settings”, “Totals”, “Embedded edit log”, “Validation and privacy”); `shared/edit-log.md` (“Versioning”, “Log fields”, “Closed list of edit types”, “Degradation and reader checks”).
+
+## 12. Phase 1 compute route chosen 19 December 2026
+
+**Decision:** For Phase 1 baseline scoring, the owner chose the free Colab account route instead of scoring on the owner's PC.
+
+**Why:** The owner's PC has no dedicated graphics card (integrated Intel UHD Graphics 620 only, 8 logical cores, 16 GB of memory), so scoring there would be CPU-only.
+
+**Status:** The route is an owner choice; creation of the Colab account is not yet confirmed. Free Colab GPU availability, memory, and time limits remain unverified. No paid service is authorized without explicit owner approval. This choice unblocks T18, the Colab notebook. T17 stays as built and notebook-friendly; its smoke test remains in progress, and no baseline score is reported.
+
+**Sources:** Owner choice stated in the 19 December 2026 working session; secretary's machine probe (19 December 2026); `.agent/T13-phase1-plan.md` (U3, T18, free-tier limits); `.agent/T17-report.md` (script status and no baseline score); `evaluation/requirements.txt` (Colab dependency note); section 8 above (cost rule).
+
+## Status of Phase 0 items
+
+**Done**
+
+- The transcript-export and edit-log prose contracts and JSON Schemas are present in `shared/`.
+- This document records the repository, contract, hosting, test-data, cost, and release-scope decisions.
+- The root README and starter licence audit are written.
+
+**Pending owner confirmation**
+
+- Setup of the private Hugging Face account or organisation, the real phone and emulator, the final static host, and the name of the single project state file.
+
+**Unverified**
+
+- The free Hugging Face quota and the unresolved checks listed in section 10.

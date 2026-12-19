@@ -1,0 +1,34 @@
+# T20 — Speaker-labelling licence notes (19 Dec 2026)
+
+Project gate (AGENTS.md:31-34): Allowed MIT, Apache 2.0, BSD, CC0, CC-BY; CC-BY-SA only with share-alike note; refuse non-commercial, research-only, or custom user-cap licences.
+
+## 1. pyannote segmentation int8
+- Exact name checked so far: `pyannote/segmentation-3.0` on Hugging Face (the upstream model the int8 export would derive from; the exact sherpa-onnx int8 bundle name is not stated in `LICENCE-AUDIT.md:42` — see Unproven in report).
+- Publisher page fetched 19 Dec 2026: https://huggingface.co/pyannote/segmentation-3.0 — header shows "License: mit".
+- Gating quoted from that page: "You need to agree to share your Hugging Face information to access this model" / "This repository is publicly accessible, but you have to accept the conditions to access its files and content." and "Though this model uses MIT license and will always remain open-source, we will occasionnally email you about premium models and paid services around pyannote."
+- Page also lists Requirements: "Accept `pyannote/segmentation-3.0` user conditions" and "Create access token".
+- FACT: model-card licence tag is MIT, but file access is login-gated; no LICENSE file text was readable in this session without logging in.
+- Phone int8 / sherpa-onnx path: not stated on this HF page (page shows pyannote.audio PyTorch usage only) — pending sherpa-onnx check if budget allows.
+- Verdict (see final below after conversion-repo fetch): **to check / unresolved** for the shipped int8 bundle — MIT would pass the gate (AGENTS.md:31-32), but gated conditions and the exact bundle's shipped LICENSE were not read.
+- Toolkit code (separate from model weights): `https://raw.githubusercontent.com/pyannote/pyannote-audio/develop/LICENSE` fetched 19 Dec 2026 begins "MIT License / Copyright (c) 2020 CNRS / Permission is hereby granted... subject to the following conditions: The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software."
+- FACT vs INFERENCE: FACT is MIT text above for pyannote-audio code. INFERENCE (not adopted as verdict) that model weights are covered by that file was NOT established — HF page, not GitHub code LICENSE, is the model-card source, and it is gated.
+
+## 2. 3D-Speaker embedding
+- Exact repository checked: `modelscope/3D-Speaker` on GitHub.
+- Licence file fetched 19 Dec 2026: https://raw.githubusercontent.com/modelscope/3D-Speaker/main/LICENSE — header quoted: "Apache License / Version 2.0, January 2004". Section 4 quoted in part: "You must give any other recipients of the Work or Derivative Works a copy of this License" and retain notices / mark modified files.
+- FACT: that LICENSE text covers the GitHub repository/work fetched. INFERENCE not adopted: that a specific pretrained embedding checkpoint (e.g. an ERes2Net/ERes2NetV2 speaker-verification model) is under the same terms — the checkpoint's own model card/LICENSE was not yet read in this session. The audit row (`LICENCE-AUDIT.md:43`) names only "3D-Speaker embedding", no checkpoint.
+- Phone int8 / sherpa-onnx path: not stated in the LICENSE file — pending README/model-card check.
+- Verdict (final, §2b below): toolkit code **allowed with conditions** (Apache-2.0 passes AGENTS.md:31-32, with notice-retention conditions); specific embedding checkpoint **to check / unresolved** until its exact ModelScope licence is read.
+
+- Sherpa-onnx path (fetched 19 Dec 2026): https://huggingface.co/csukuangfj/sherpa-onnx-pyannote-segmentation-3-0 — page states "Models in this file are converted from https://huggingface.co/pyannote/segmentation-3.0/tree/main" and shows "YAML Metadata Warning: empty or missing yaml metadata in repo card". No licence tag was shown on that page, and the files list / `model.int8.onnx` filename was not rendered on the fetched page.
+- FACT: a sherpa-onnx conversion exists (repo above). NOT ESTABLISHED in this session: the int8 filename inside it, or any LICENSE file shipped with that conversion.
+- Final verdict for the shipped int8 bundle: **to check / unresolved**. Reason: upstream card says MIT (passes the gate at AGENTS.md:31-32), but access is gated behind accepting user conditions and logging in, and the conversion repo's own card carries no licence metadata — the shipped LICENSE for the exact int8 bundle was not read. T27 must not upgrade this row to plain "allowed" on the upstream tag alone.
+
+## 2b. 3D-Speaker — updated after README fetch
+- README fetched 19 Dec 2026: https://raw.githubusercontent.com/modelscope/3D-Speaker/main/README.md — quotes: "All pretrained models are accessible on ModelScope"; example checkpoint ids "iic/speech_eres2net_sv_zh-cn_16k-common", "iic/speech_eres2netv2_sv_zh-cn_16k-common", "iic/speech_campplus_sv_zh-cn_16k-common"; "[2024.4] Releasing ONNX Runtime ... for inference"; closing line "3D-Speaker is released under the Apache License 2.0".
+- FACT: README points embedding checkpoints to ModelScope, not to a Hugging Face card read in this session, and names zh-cn (Mandarin) checkpoints in its examples. INFERENCE (flagged, not a licence fact): suitability of those exact checkpoints for Hausa/English interviews is unproven here.
+- Sherpa-onnx lead (search snippet only, NOT fetched): sherpa-onnx examples reference release assets such as `3dspeaker_speech_eres2net_base_sv_zh-cn_3dspeaker_16k.onnx`. No licence file for those assets was read.
+- Final verdict split: toolkit code **allowed with conditions** (Apache-2.0; keep licence/attribution notices per §4). Specific embedding checkpoint **to check / unresolved** — its own ModelScope/ModelHub licence was not read, and the audit row names no checkpoint (`LICENCE-AUDIT.md:43`).
+
+## Closing paragraph
+Neither candidate clears the gate today as a shipped bundle: the pyannote segmentation int8 conversion has no licence metadata on its card and its upstream files sit behind login-gated conditions, and the 3D-Speaker toolkit's Apache-2.0 licence does not by itself prove the licence of the exact embedding checkpoint (whose ModelScope licence was not read here). So the spec fallback stands as the Phase 1 default — editor-assigned speaker labels (`Saurara.txt:86`: "keep editor-assigned labels as fallback"; `AGENTS.md:81-83`: "editor-assigned labels remain the fallback"). For the audit's T27 update: change only the two rows at `LICENCE-AUDIT.md:42` (pyannote segmentation int8) and `LICENCE-AUDIT.md:43` (3D-Speaker embedding) — record the dated upstream facts above (MIT tag + gating for pyannote/segmentation-3.0; Apache-2.0 toolkit + ModelScope checkpoint ids for 3D-Speaker), keep both rows at "to check" with the shipped-file/checkpoint gaps stated, and do not change the allowed/refused counts until the exact bundle LICENSE and exact checkpoint licence have been read.

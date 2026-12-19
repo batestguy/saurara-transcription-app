@@ -1,0 +1,1387 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:saurara:contract:transcript-export:1.0",
+  "title": "Saurara transcript export, major version 1",
+  "type": "object",
+  "$defs": {
+    "schemaVersion": {
+      "type": "object",
+      "properties": {
+        "major": {
+          "const": 1
+        },
+        "minor": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "major",
+        "minor"
+      ]
+    },
+    "availability": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "enum": [
+            "available",
+            "unavailable"
+          ]
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "status"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "unavailable"
+              }
+            },
+            "required": [
+              "status"
+            ]
+          },
+          "then": {
+            "required": [
+              "reason"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "available"
+              }
+            },
+            "required": [
+              "status"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "reason"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "editRecord": {
+      "type": "object",
+      "properties": {
+        "baseRevision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "editedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "type": {
+          "enum": [
+            "correction",
+            "insertion",
+            "deletion",
+            "note",
+            "header_edit",
+            "turn_merge",
+            "turn_split",
+            "speaker_rename",
+            "speaker_reassign",
+            "role_relabel"
+          ]
+        },
+        "turnIndex": {
+          "oneOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "wordIndex": {
+          "oneOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "oldText": {
+          "type": "string"
+        },
+        "newText": {
+          "type": "string"
+        },
+        "field": {
+          "enum": [
+            "title",
+            "place",
+            "interviewer",
+            "interviewDate",
+            "languageSetting"
+          ]
+        },
+        "speakerId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "affectedTurnIndices": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "baseRevision",
+        "editedAt",
+        "type",
+        "turnIndex",
+        "wordIndex",
+        "oldText",
+        "newText"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "correction"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "turnIndex": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "wordIndex": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "oldText": {
+                "minLength": 1
+              },
+              "newText": {
+                "minLength": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "insertion"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "turnIndex": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "wordIndex": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "oldText": {
+                "const": ""
+              },
+              "newText": {
+                "minLength": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "deletion"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "turnIndex": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "wordIndex": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "oldText": {
+                "minLength": 1
+              },
+              "newText": {
+                "const": ""
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "note"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "wordIndex": {
+                "type": "null"
+              },
+              "oldText": {
+                "const": ""
+              },
+              "newText": {
+                "minLength": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "header_edit"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "field"
+            ],
+            "properties": {
+              "turnIndex": {
+                "type": "null"
+              },
+              "wordIndex": {
+                "type": "null"
+              },
+              "field": {
+                "enum": [
+                  "title",
+                  "place",
+                  "interviewer",
+                  "interviewDate",
+                  "languageSetting"
+                ]
+              },
+              "oldText": {
+                "type": "string"
+              },
+              "newText": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "turn_merge"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "turnIndex": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "wordIndex": {
+                "type": "null"
+              },
+              "oldText": {
+                "minLength": 1
+              },
+              "newText": {
+                "minLength": 1
+              },
+              "affectedTurnIndices": {
+                "minItems": 2
+              }
+            },
+            "required": [
+              "affectedTurnIndices"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "turn_split"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "turnIndex": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "wordIndex": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "oldText": {
+                "minLength": 1
+              },
+              "newText": {
+                "minLength": 1
+              },
+              "affectedTurnIndices": {
+                "minItems": 1,
+                "maxItems": 1
+              }
+            },
+            "required": [
+              "affectedTurnIndices"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "speaker_rename"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "speakerId"
+            ],
+            "properties": {
+              "wordIndex": {
+                "type": "null"
+              },
+              "oldText": {
+                "minLength": 1
+              },
+              "newText": {
+                "minLength": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "speaker_reassign"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "turnIndex": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "wordIndex": {
+                "type": "null"
+              },
+              "oldText": {
+                "minLength": 1
+              },
+              "newText": {
+                "minLength": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "role_relabel"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "speakerId"
+            ],
+            "properties": {
+              "wordIndex": {
+                "type": "null"
+              },
+              "oldText": {
+                "enum": [
+                  "interviewer",
+                  "respondent",
+                  "other",
+                  "not_set"
+                ]
+              },
+              "newText": {
+                "enum": [
+                  "interviewer",
+                  "respondent",
+                  "other",
+                  "not_set"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "not": {
+                  "enum": [
+                    "speaker_rename",
+                    "role_relabel"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "speakerId"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "not": {
+                  "const": "header_edit"
+                }
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "field"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "not": {
+                  "enum": [
+                    "turn_merge",
+                    "turn_split"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "affectedTurnIndices"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "editLog": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "$ref": "#/$defs/schemaVersion"
+        },
+        "transcriptId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "currentTranscriptRevision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "edits": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/editRecord"
+          }
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "transcriptId",
+        "currentTranscriptRevision",
+        "edits"
+      ]
+    }
+  },
+  "properties": {
+    "schemaVersion": {
+      "$ref": "#/$defs/schemaVersion"
+    },
+    "transcriptId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "transcriptRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "appVersion": {
+      "type": "string",
+      "minLength": 1
+    },
+    "speechModel": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "id",
+        "version"
+      ]
+    },
+    "textLayer": {
+      "const": "verbatim"
+    },
+    "project": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "identifier": {
+          "type": "string",
+          "minLength": 1
+        },
+        "createdDate": {
+          "type": "string",
+          "format": "date"
+        },
+        "place": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "interviewer": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "interviewDate": {
+          "oneOf": [
+            {
+              "type": "string",
+              "format": "date"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "languageSetting": {
+          "enum": [
+            "ha",
+            "en",
+            "both",
+            null
+          ]
+        }
+      },
+      "required": [
+        "title",
+        "identifier",
+        "createdDate",
+        "languageSetting"
+      ]
+    },
+    "consentRecorded": {
+      "type": "boolean"
+    },
+    "speakers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1
+          },
+          "role": {
+            "enum": [
+              "interviewer",
+              "respondent",
+              "other",
+              "not_set"
+            ]
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    "turns": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "index": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "speakerId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "startMs": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "endMs": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "text": {
+            "type": "string"
+          },
+          "words": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "index": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "text": {
+                  "type": "string"
+                },
+                "startMs": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "endMs": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "confidence": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                }
+              },
+              "required": [
+                "index",
+                "text"
+              ],
+              "dependentRequired": {
+                "startMs": [
+                  "endMs"
+                ],
+                "endMs": [
+                  "startMs"
+                ]
+              }
+            }
+          },
+          "language": {
+            "enum": [
+              "ha",
+              "en",
+              "mixed"
+            ]
+          },
+          "confidence": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        },
+        "required": [
+          "index",
+          "speakerId",
+          "startMs",
+          "endMs",
+          "text",
+          "words"
+        ]
+      }
+    },
+    "totals": {
+      "type": "object",
+      "properties": {
+        "durationMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "turnCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "wordCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "alignedWordCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "speakerCount": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "durationMs",
+        "turnCount",
+        "wordCount",
+        "alignedWordCount",
+        "speakerCount"
+      ]
+    },
+    "exportSettings": {
+      "type": "object",
+      "properties": {
+        "confidenceThreshold": {
+          "oneOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "confidenceAvailability": {
+          "type": "object",
+          "properties": {
+            "wordLevel": {
+              "$ref": "#/$defs/availability"
+            },
+            "turnLevel": {
+              "$ref": "#/$defs/availability"
+            }
+          },
+          "required": [
+            "wordLevel",
+            "turnLevel"
+          ]
+        },
+        "languageTagAvailability": {
+          "enum": [
+            "available",
+            "partial",
+            "unavailable"
+          ]
+        },
+        "speakerRoleAvailability": {
+          "enum": [
+            "available",
+            "partial",
+            "unavailable"
+          ]
+        }
+      },
+      "required": [
+        "confidenceThreshold",
+        "confidenceAvailability",
+        "languageTagAvailability",
+        "speakerRoleAvailability"
+      ]
+    },
+    "editLog": {
+      "$ref": "#/$defs/editLog"
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "transcriptId",
+    "transcriptRevision",
+    "appVersion",
+    "speechModel",
+    "textLayer",
+    "project",
+    "consentRecorded",
+    "speakers",
+    "turns",
+    "totals",
+    "exportSettings",
+    "editLog"
+  ],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "exportSettings": {
+            "properties": {
+              "languageTagAvailability": {
+                "const": "available"
+              }
+            },
+            "required": [
+              "languageTagAvailability"
+            ]
+          }
+        },
+        "required": [
+          "exportSettings"
+        ]
+      },
+      "then": {
+        "properties": {
+          "turns": {
+            "items": {
+              "required": [
+                "language"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "exportSettings": {
+            "properties": {
+              "languageTagAvailability": {
+                "const": "partial"
+              }
+            },
+            "required": [
+              "languageTagAvailability"
+            ]
+          }
+        },
+        "required": [
+          "exportSettings"
+        ]
+      },
+      "then": {
+        "properties": {
+          "turns": {
+            "allOf": [
+              {
+                "contains": {
+                  "required": [
+                    "language"
+                  ]
+                }
+              },
+              {
+                "contains": {
+                  "not": {
+                    "required": [
+                      "language"
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "exportSettings": {
+            "properties": {
+              "languageTagAvailability": {
+                "const": "unavailable"
+              }
+            },
+            "required": [
+              "languageTagAvailability"
+            ]
+          }
+        },
+        "required": [
+          "exportSettings"
+        ]
+      },
+      "then": {
+        "properties": {
+          "turns": {
+            "items": {
+              "not": {
+                "required": [
+                  "language"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "exportSettings": {
+            "properties": {
+              "confidenceAvailability": {
+                "properties": {
+                  "wordLevel": {
+                    "properties": {
+                      "status": {
+                        "const": "available"
+                      }
+                    },
+                    "required": [
+                      "status"
+                    ]
+                  }
+                },
+                "required": [
+                  "wordLevel"
+                ]
+              }
+            },
+            "required": [
+              "confidenceAvailability"
+            ]
+          }
+        },
+        "required": [
+          "exportSettings"
+        ]
+      },
+      "then": {
+        "properties": {
+          "turns": {
+            "items": {
+              "properties": {
+                "words": {
+                  "items": {
+                    "required": [
+                      "confidence"
+                    ]
+                  }
+                }
+              }
+            },
+            "contains": {
+              "properties": {
+                "words": {
+                  "contains": {
+                    "required": [
+                      "confidence"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "words"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "exportSettings": {
+            "properties": {
+              "confidenceAvailability": {
+                "properties": {
+                  "wordLevel": {
+                    "properties": {
+                      "status": {
+                        "const": "unavailable"
+                      }
+                    },
+                    "required": [
+                      "status"
+                    ]
+                  }
+                },
+                "required": [
+                  "wordLevel"
+                ]
+              }
+            },
+            "required": [
+              "confidenceAvailability"
+            ]
+          }
+        },
+        "required": [
+          "exportSettings"
+        ]
+      },
+      "then": {
+        "properties": {
+          "turns": {
+            "items": {
+              "properties": {
+                "words": {
+                  "items": {
+                    "not": {
+                      "required": [
+                        "confidence"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "exportSettings": {
+            "properties": {
+              "confidenceAvailability": {
+                "properties": {
+                  "turnLevel": {
+                    "properties": {
+                      "status": {
+                        "const": "available"
+                      }
+                    },
+                    "required": [
+                      "status"
+                    ]
+                  }
+                },
+                "required": [
+                  "turnLevel"
+                ]
+              }
+            },
+            "required": [
+              "confidenceAvailability"
+            ]
+          }
+        },
+        "required": [
+          "exportSettings"
+        ]
+      },
+      "then": {
+        "properties": {
+          "turns": {
+            "contains": {
+              "required": [
+                "confidence"
+              ]
+            },
+            "items": {
+              "required": [
+                "confidence"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "exportSettings": {
+            "properties": {
+              "confidenceAvailability": {
+                "properties": {
+                  "turnLevel": {
+                    "properties": {
+                      "status": {
+                        "const": "unavailable"
+                      }
+                    },
+                    "required": [
+                      "status"
+                    ]
+                  }
+                },
+                "required": [
+                  "turnLevel"
+                ]
+              }
+            },
+            "required": [
+              "confidenceAvailability"
+            ]
+          }
+        },
+        "required": [
+          "exportSettings"
+        ]
+      },
+      "then": {
+        "properties": {
+          "turns": {
+            "items": {
+              "not": {
+                "required": [
+                  "confidence"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "exportSettings": {
+            "properties": {
+              "speakerRoleAvailability": {
+                "const": "available"
+              }
+            },
+            "required": [
+              "speakerRoleAvailability"
+            ]
+          }
+        },
+        "required": [
+          "exportSettings"
+        ]
+      },
+      "then": {
+        "properties": {
+          "speakers": {
+            "items": {
+              "required": [
+                "role"
+              ],
+              "not": {
+                "properties": {
+                  "role": {
+                    "const": "not_set"
+                  }
+                },
+                "required": [
+                  "role"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "exportSettings": {
+            "properties": {
+              "speakerRoleAvailability": {
+                "const": "unavailable"
+              }
+            },
+            "required": [
+              "speakerRoleAvailability"
+            ]
+          }
+        },
+        "required": [
+          "exportSettings"
+        ]
+      },
+      "then": {
+        "properties": {
+          "speakers": {
+            "items": {
+              "properties": {
+                "role": {
+                  "const": "not_set"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "exportSettings": {
+            "properties": {
+              "speakerRoleAvailability": {
+                "const": "partial"
+              }
+            },
+            "required": [
+              "speakerRoleAvailability"
+            ]
+          }
+        },
+        "required": [
+          "exportSettings"
+        ]
+      },
+      "then": {
+        "properties": {
+          "speakers": {
+            "allOf": [
+              {
+                "contains": {
+                  "properties": {
+                    "role": {
+                      "enum": [
+                        "interviewer",
+                        "respondent",
+                        "other"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "role"
+                  ]
+                }
+              },
+              {
+                "contains": {
+                  "anyOf": [
+                    {
+                      "not": {
+                        "required": [
+                          "role"
+                        ]
+                      }
+                    },
+                    {
+                      "properties": {
+                        "role": {
+                          "const": "not_set"
+                        }
+                      },
+                      "required": [
+                        "role"
+                      ]
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "turns": {
+            "maxItems": 0
+          }
+        },
+        "required": [
+          "turns"
+        ]
+      },
+      "then": {
+        "properties": {
+          "exportSettings": {
+            "properties": {
+              "languageTagAvailability": {
+                "const": "available"
+              }
+            },
+            "required": [
+              "languageTagAvailability"
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

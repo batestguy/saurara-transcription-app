@@ -72,7 +72,7 @@ scaffolding when a phase needs it.
 
 **Models, datasets, licences (Phases 1–2)**
 
-- Whisper base/small/large-v3: MIT; sherpa-onnx int8 exports exist (base int8 ≈160 MB total;
+- Whisper base/small/large-v3: Apache-2.0; sherpa-onnx int8 exports exist (base int8 ≈160 MB total;
   large-v3 int8 ≈1.7 GB — teacher only, not 4 GB phone).
 - Meta Omnilingual CTC 300M: Apache-2.0; sherpa-onnx int8 348 MB; phone-loadable today.
 - CLEAR Global w2v-BERT 2.0 Hausa flagship: CC-BY-SA-4.0 (share-alike note required); needs

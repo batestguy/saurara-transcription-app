@@ -1,0 +1,1 @@
+file_id,dataset_id,configuration,split,language_condition,language_code,reference_text,hypothesis_text,reference_normalized,hypothesis_normalized,wer,cer,word_edits,ref_words,hyp_words,char_edits,ref_chars,hyp_chars,audio_duration_s,sampling_rate_in,confidence_status,confidence_detail,model_id,backend,encoder_family,normalisation

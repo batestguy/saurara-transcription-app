@@ -1,0 +1,51 @@
+# T4 report — Phase 0–2 model/dataset licence and phone-fit check
+
+Date checked: 2026-12-17 (all web items). Licence allowlist per Saurara.txt:715: MIT, Apache 2.0, BSD, CC0, CC-BY; CC-BY-SA only with share-alike note; refuse non-commercial / research-only / custom-capped.
+
+## Changed
+- `.agent/T4-report.md` only (plus progress). No other files touched.
+
+## Verified
+
+### 1. Contract / Phase 0
+FACT: Current JSON Schema draft is 2020-12, published 2022-06-16, with meta-schemas at json-schema.org/draft/2020-12/schema — https://json-schema.org/draft/2020-12 (accessed 2026-12-17).
+FACT: Ajv (MIT, repo header "MIT license") supports draft-04/06/07/2019-09/2020-12 in browser/Node; the 2020-12 entry point is the separate `ajv/dist/2020` export (Ajv2020) — https://github.com/ajv-validator/ajv (accessed 2026-12-17).
+INFERENCE: Ajv2020 is licence-safe and fits Insights' browser validator; a hand-written validator avoids the bundle but must re-implement $ref/version-rejection rules itself.
+FACT: sherpa-onnx offline result carries an optional `lang` field, "Optional recognized language label" — https://k2-fsa.github.io/sherpa/onnx/c-api/html/structSherpaOnnxOfflineRecognizerResult.html (accessed 2026-12-17).
+INFERENCE: Per-turn language tags are only plausible from Whisper (multilingual, detects language per chunk), not from the CTC candidates below (single-language CLEAR Hausa; sherpa Omnilingual example returns `"lang": ""`). Degradation path (export flag says tags unavailable; Insights shows limitation) is the likely default for a CTC Hausa/English-mix system; recording-level declared language is the fallback.
+
+### 2. Speech model candidates
+- Whisper base/small/large-v3: FACT code+weights MIT; base 74M, small 244M params — https://github.com/openai/whisper/blob/main/README.md (accessed 2026-12-17). FACT sherpa-onnx supports Whisper non-streaming with published int8 exports (export script lists tiny…large-v3) — https://k2-fsa.github.io/sherpa/onnx/pretrained_models/whisper/index.html and .../export-onnx.html (accessed 2026-12-17). large-v3 int8 = 732M encoder + 962M decoder on disk; float32 ~7.5G total — https://k2-fsa.github.io/sherpa/onnx/pretrained_models/whisper/large-v3.html (accessed 2026-12-17). base int8 pieces seen: encoder 29.1MB, decoder 131MB — https://huggingface.co/csukuangfj/sherpa-onnx-whisper-base/tree/main (accessed 2026-12-17). Verdict: base = phone starting point; small = plausible (size unverified, see Unproven); large-v3 = teacher/offline only, not 4GB-phone.
+- CLEAR Global w2v-BERT 2.0 Hausa: FACT the flagship checkpoint `CLEAR-Global/w2v-bert-2.0-clearglobal-hausa-asr-1.0.0` is a fine-tune of `facebook/w2v-bert-2.0` on TWB Voice 1.0, card licence **cc-by-sa-4.0**, 0.6B params F32, self-reported TWB test WER 4.02% — https://huggingface.co/CLEAR-Global/w2v-bert-2.0-clearglobal-hausa-asr-1.0.0 (accessed 2026-12-17). FACT base `facebook/w2v-bert-2.0` card licence is **mit**, 600M params, needs fine-tuning (no ASR head) — https://huggingface.co/facebook/w2v-bert-2.0 (accessed 2026-12-17). FACT sherpa-onnx supports Wav2Vec2BertForCTC via export scripts (metadata model_type=w2v-bert-ctc, version>=2; int8 dynamic-quantizes MatMuls in one file, fp32 keeps external .weights) — https://k2-fsa.github.io/sherpa/onnx/w2v-bert/index.html (accessed 2026-12-17). Verdict: CONDITIONAL — CC-BY-SA only with share-alike note in model card/audit; and which of the many CLEAR Hausa checkpoints (collection of 13+) is meant must be pinned, each licence unchecked. Export to sherpa int8 is required work, not off-the-shelf.
+- Meta Omnilingual CTC 300M (`facebook/omniASR-CTC-300M`): FACT licence Apache-2.0 (model+code), corpus CC-BY-4.0; 325.5M params, 1.3GiB FP32, ~2GiB inference VRAM (A100, BF16) — https://huggingface.co/facebook/omniASR-CTC-300M (accessed 2026-12-17). FACT sherpa-onnx ships int8 export `…300M-ctc-int8-2025-11-12`, model.int8.onnx 348M, plus Android APKs — https://k2-fsa.github.io/sherpa/onnx/omnilingual-asr/models.html (accessed 2026-12-17). Verdict: licence-clean and phone-loadable today; language conditioning for CTC variant in sherpa path is unclear (example output lang=""), so Hausa/English routing must be tested.
+- Gemma 4 E2B (`google/gemma-4-E2B-it`): FACT card licence **apache-2.0** (unlike Gemma 3's custom terms), 2.3B effective / 5.1B total params, ~300M audio encoder, audio max 30s, ASR via prompt — https://huggingface.co/google/gemma-4-E2B-it (accessed 2026-12-17). FACT no Gemma entry in sherpa-onnx ASR model list (Whisper, Omnilingual, Qwen3-ASR, etc.) — https://k2-fsa.github.io/sherpa/onnx/pretrained_models/whisper/index.html (accessed 2026-12-17). INFERENCE: licence passes, but there is no sherpa-onnx path; it is a laptop/teacher option only and cannot feed Phase 2's "export to int8 sherpa-onnx" milestone. Not refused on licence; excluded on runtime.
+
+### 3. Speaker labels (diarization)
+FACT sherpa-onnx diarization = segmentation model + speaker-embedding model + clustering; ships Android APKs — https://k2-fsa.github.io/sherpa/onnx/speaker-diarization/index.html (accessed 2026-12-17). FACT pyannote segmentation-3.0 ONNX (converted): model.int8.onnx 1.5M, fp32 5.7M, archive includes a LICENSE file — https://k2-fsa.github.io/sherpa/onnx/speaker-diarization/models.html (accessed 2026-12-17). FACT the same page warns RevAI reverb-diarization-v1 is **non-commercial** — refused under allowlist. Embedding options shown: 3D-Speaker ERes2Net base and NeMo Titanet-tiny. CONFLICT/weak evidence: a GitHub discussion asserts originals are MIT (pyannote seg-3.0) / Apache-2.0 (3D-Speaker), but the maintainer only replied "ask the original authors" (2026-09-09) — https://github.com/k2-fsa/sherpa-onnx/discussions/3939 (accessed 2026-12-17). INFERENCE: use pyannote-seg int8 + 3D-Speaker embedding as candidate, verify the shipped LICENSE files at bundle time; NeMo embedding licence unchecked. Fallback (editor-assigned labels) remains required.
+
+### 4. Voice activity detection
+FACT sherpa-onnx docs: "silero-vad uses MIT license"; Android examples provided — https://k2-fsa.github.io/sherpa/onnx/vad/index.html and .../vad/silero-vad.html (accessed 2026-12-17). Verdict: licence-clean, tiny ONNX, direct Android path via sherpa-onnx.
+
+### 5. Datasets
+- FLEURS Hausa: FACT `google/fleurs` licence cc-by-4.0, includes Hausa, not gated — https://huggingface.co/datasets/google/fleurs (accessed 2026-12-17). Clean.
+- Common Voice Hausa: FACT "Effective October 2025, Mozilla Common Voice datasets will be exclusively made available through Mozilla Data Collective… create an account… agree to new terms" — https://huggingface.co/mozilla-foundation (accessed 2026-12-17). Old HF mirrors are CC0 (e.g. common_voice_16_0 card) but upstream HF access has moved; Phase 1/2 Colab download-from-HF assumption is broken — must re-plan around Mozilla Data Collective account/access or a pinned old mirror, and re-check terms there.
+- NaijaS2ST: FACT `McGill-NLP/NaijaS2ST`, CC-BY-4.0 "unless otherwise stated", 73.5k rows total, Hausa subset 16.5k rows, ~50h/language per paper — https://huggingface.co/datasets/McGill-NLP/NaijaS2ST (accessed 2026-12-17). Ambiguity: one secondary source says test set/shared-task split not in the CC-BY release; pin the released splits only.
+- HanwaTTS-v2: FACT `Afrilab/HanwaTTS-v2` card licence MIT "subject to underlying components" (base SpeechT5), trained on internal unreleased recordings (3,572 pairs), generated audio is synthetic Hausa TTS — https://huggingface.co/Afrilab/HanwaTTS-v2 (accessed 2026-12-17). Ambiguity: MIT covers model/repo, not the underlying recordings/speaker rights (card says so); synthetic-data use for ASR training still needs that caveat recorded. Keep <half per Saurara.txt Phase 2.
+
+### 6. Phone feasibility (4GB) sanity check
+FACT sizes on disk: Whisper base int8 ≈160MB total (above); Omnilingual-300M int8 348MB; w2v-BERT export int8 single-file (Galician sherpa example exists; Hausa size = 0.6B params → roughly 600MB int8, INFERENCE unmeasured); large-v3 int8 ≈1.7GB (too big alongside OS/app on 4GB). FACT sherpa w2v-BERT int8 caveat: dynamic quantization makes batch decoding differ slightly from single-stream — https://k2-fsa.github.io/sherpa/onnx/w2v-bert/index.html (accessed 2026-12-17). INFERENCE: base/Omnilingual-300M/CLEAR-export are plausible on 4GB; peak RAM/speed/battery still unmeasured — that is Phase 1's job, not settled here.
+
+### 7. Confidence calibration
+FACT sherpa-onnx result exposes optional per-token `ys_log_probs` (token log probabilities), optional timestamps/durations; fields may be NULL/empty per model — https://k2-fsa.github.io/sherpa/onnx/c-api/html/structSherpaOnnxOfflineRecognizerResult.html (accessed 2026-12-17). FACT in published CTC examples (w2v-BERT-Galician, Omnilingual-300M) `ys_log_probs` is `[]` and `words` is `[]`, timestamps present — https://k2-fsa.github.io/sherpa/onnx/w2v-bert/index.html and .../omnilingual-asr/models.html (accessed 2026-12-17). FACT Whisper config has enable_token_timestamps/enable_segment_timestamps flags — same C-API page. INFERENCE: for CTC candidates, no word confidence is exposed by default → a low-confidence threshold cannot be produced without extra CTC posterior work; contract must allow "confidence unavailable" and Whisper is the only shortlisted path where token scores may exist (must be verified per export).
+
+## Deviations
+- Shell tool was denied at start; used file tools for progress/report (no effect on findings).
+- Gemma 4 E2B checked licensed Apache-2.0 (not refused); excluded on runtime instead.
+
+## Unproven
+- Whisper small int8 on-disk size and per-model ys_log_probs availability (base/small/w2v-BERT/Omnilingual exports) — not verified per export.
+- CLEAR Hausa: which checkpoint, and licences of the other 12+ collection items; TWB Voice dataset licence itself.
+- 3D-Speaker/NeMo/Titanet embedding licences for the shipped ONNX artifacts (maintainer deferred to upstream).
+- Common Voice via Mozilla Data Collective: current terms, Hausa hours, account requirements for Colab.
+- Peak memory/speed/battery on a real 4GB phone for every candidate — Phase 1 measurement, not done here.
+- HanwaTTS synthetic-audio rights beyond the MIT card disclaimer.

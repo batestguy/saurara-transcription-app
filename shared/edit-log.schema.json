@@ -1,0 +1,528 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:saurara:contract:edit-log:1.0",
+  "title": "Saurara edit log, major version 1",
+  "type": "object",
+  "$defs": {
+    "schemaVersion": {
+      "type": "object",
+      "properties": {
+        "major": {
+          "const": 1
+        },
+        "minor": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "major",
+        "minor"
+      ]
+    },
+    "editRecord": {
+      "type": "object",
+      "properties": {
+        "baseRevision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "editedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "type": {
+          "enum": [
+            "correction",
+            "insertion",
+            "deletion",
+            "note",
+            "header_edit",
+            "turn_merge",
+            "turn_split",
+            "speaker_rename",
+            "speaker_reassign",
+            "role_relabel"
+          ]
+        },
+        "turnIndex": {
+          "oneOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "wordIndex": {
+          "oneOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "oldText": {
+          "type": "string"
+        },
+        "newText": {
+          "type": "string"
+        },
+        "field": {
+          "enum": [
+            "title",
+            "place",
+            "interviewer",
+            "interviewDate",
+            "languageSetting"
+          ]
+        },
+        "speakerId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "affectedTurnIndices": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "baseRevision",
+        "editedAt",
+        "type",
+        "turnIndex",
+        "wordIndex",
+        "oldText",
+        "newText"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "correction"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "turnIndex": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "wordIndex": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "oldText": {
+                "minLength": 1
+              },
+              "newText": {
+                "minLength": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "insertion"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "turnIndex": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "wordIndex": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "oldText": {
+                "const": ""
+              },
+              "newText": {
+                "minLength": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "deletion"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "turnIndex": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "wordIndex": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "oldText": {
+                "minLength": 1
+              },
+              "newText": {
+                "const": ""
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "note"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "wordIndex": {
+                "type": "null"
+              },
+              "oldText": {
+                "const": ""
+              },
+              "newText": {
+                "minLength": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "header_edit"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "field"
+            ],
+            "properties": {
+              "turnIndex": {
+                "type": "null"
+              },
+              "wordIndex": {
+                "type": "null"
+              },
+              "field": {
+                "enum": [
+                  "title",
+                  "place",
+                  "interviewer",
+                  "interviewDate",
+                  "languageSetting"
+                ]
+              },
+              "oldText": {
+                "type": "string"
+              },
+              "newText": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "turn_merge"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "turnIndex": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "wordIndex": {
+                "type": "null"
+              },
+              "oldText": {
+                "minLength": 1
+              },
+              "newText": {
+                "minLength": 1
+              },
+              "affectedTurnIndices": {
+                "minItems": 2
+              }
+            },
+            "required": [
+              "affectedTurnIndices"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "turn_split"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "turnIndex": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "wordIndex": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "oldText": {
+                "minLength": 1
+              },
+              "newText": {
+                "minLength": 1
+              },
+              "affectedTurnIndices": {
+                "minItems": 1,
+                "maxItems": 1
+              }
+            },
+            "required": [
+              "affectedTurnIndices"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "speaker_rename"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "speakerId"
+            ],
+            "properties": {
+              "wordIndex": {
+                "type": "null"
+              },
+              "oldText": {
+                "minLength": 1
+              },
+              "newText": {
+                "minLength": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "speaker_reassign"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "turnIndex": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "wordIndex": {
+                "type": "null"
+              },
+              "oldText": {
+                "minLength": 1
+              },
+              "newText": {
+                "minLength": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "role_relabel"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "speakerId"
+            ],
+            "properties": {
+              "wordIndex": {
+                "type": "null"
+              },
+              "oldText": {
+                "enum": [
+                  "interviewer",
+                  "respondent",
+                  "other",
+                  "not_set"
+                ]
+              },
+              "newText": {
+                "enum": [
+                  "interviewer",
+                  "respondent",
+                  "other",
+                  "not_set"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "not": {
+                  "enum": [
+                    "speaker_rename",
+                    "role_relabel"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "speakerId"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "not": {
+                  "const": "header_edit"
+                }
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "field"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "not": {
+                  "enum": [
+                    "turn_merge",
+                    "turn_split"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "affectedTurnIndices"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  },
+  "properties": {
+    "schemaVersion": {
+      "$ref": "#/$defs/schemaVersion"
+    },
+    "transcriptId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "currentTranscriptRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "edits": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/editRecord"
+      }
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "transcriptId",
+    "currentTranscriptRevision",
+    "edits"
+  ]
+}
