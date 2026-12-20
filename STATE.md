@@ -1,11 +1,11 @@
-# STATE.md — the repo's single state note, 19 December 2026 (evening). Read this first; `Saurara.txt` is the spec, `DECISIONS.md` the decisions.
+# STATE.md — the repo's single state note, 20 December 2026 (morning). Read this first; `Saurara.txt` is the spec, `DECISIONS.md` the decisions.
 
 ## Where we are
 
 - Phase 0 documents and shared contracts are recorded as in place; `DECISIONS.md` lists the contracts, README, and starter licence audit as done (`DECISIONS.md`, “Status of Phase 0 items”).
 - T30 records fixes for B1, S1–S4, S10, O1, and O14; T27 later consolidates the dated Phase 1 licence checks and the current audit counts (`.agent/T30-report.md:5–16`; `.agent/T27-report.md:4–27`).
 - Phase 1 has started: its plan has 14 tickets, a test manifest exists, and the baseline scoring report remains in progress (`.agent/T13-phase1-plan.md`; `.agent/T16-report.md`; `.agent/T17-report.md`).
-- No Android app code or bake-off result is recorded yet. `evaluation/evaluate.py` exists; T17 records its help, self-test, and compile checks. `evaluation/requirements.txt` pins Python 3.12.13 (`AGENTS.md`, “No code exists yet”; `.agent/T17-report.md:13–17`; `evaluation/requirements.txt:1`).
+- No Android app code or bake-off score exists yet. The T17 script, help, self-test, compile checks, and Whisper-base model path are proven; the FLEURS smoke run is blocked on network data fetches (`.agent/T17-report.md:25–45`). `evaluation/requirements.txt` pins Python 3.12.13 (`AGENTS.md`, “No code exists yet”; `evaluation/requirements.txt:1`).
 
 ## Phase 0 — done and open
 
@@ -32,25 +32,24 @@
 - The 14-ticket plan starts with licences and test data, then baseline scoring; the remaining tickets cover Colab, results, phone measurements, VAD and speaker tests, confidence handling, the bake-off report, and licence consolidation (`.agent/T13-phase1-plan.md`, ticket table).
 - The manifest includes only FLEURS Hausa `ha_ng` test and English `en_us` test. Both are read-speech sets. NaijaS2ST has no verified test split and is excluded; mixed speech is not measured; the planned 5–10 mock interviews do not exist. Phase 1 scores therefore are not real-world interview evidence (`evaluation/test-manifest.csv:2–6`; `DECISIONS.md:58–64`).
 - Dated notes exist for model, dataset, VAD, and speaker licence checks; some bundle and weight checks remain open (`.agent/T14-model-licence-notes.md`; `.agent/T15-dataset-access-notes.md`; `.agent/T19-vad-licence-note.md`; `.agent/T20-speaker-licence-notes.md`).
-- T17 remains in progress. Its report records the script help, self-test, and compile checks as passing, but no baseline score. The planned baseline is Whisper base through the sherpa-onnx int8 export; the export’s own licence and confidence behavior still need verification (`.agent/T17-report.md`; `.agent/T14-model-licence-notes.md`).
+- T17 remains in progress: its script is written; help, self-test, and compile checks pass; the Whisper-base model path is proven on the export sample. The FLEURS smoke run is blocked on data-fetch network failures, so no scores exist. Next: pre-fetch the `ha_ng`/`en_us` test shards with a resumable download or use Colab, then rerun the smoke (`.agent/T17-report.md:25–45`). The Whisper-base export's own licence remains unchecked (`.agent/T14-model-licence-notes.md`). Word-level confidence is unavailable on the sherpa path (`.agent/T17-report.md:31,38`). The Transformers fallback has not been run (`.agent/T17-report.md:34,41–45`).
 - Compute route: the owner chose the free Colab account route for Phase 1 baseline scoring; creation of the account is not confirmed, and free GPU availability, memory, and time limits remain unverified (`DECISIONS.md`, section 12; `.agent/T13-phase1-plan.md`, U3).
-- Owner checklist: phone developer mode — owner reports set, not independently checked; emulator — paused, not ready; Hugging Face account/org — pending and free quota unverified; mock interviews — absent; Colab account — route chosen by the owner 19 Dec (`DECISIONS.md` section 12); account creation not confirmed; Common Voice account — only if that dataset is selected; gated licence scans — pending; Insights host — pending for Phase 8 (`DECISIONS.md:58–84`; `.agent/T13-phase1-plan.md`, U1–U8).
+- Owner checklist: phone developer mode — owner reports set, not independently checked; emulator — system image installed, but no virtual device; acceleration and boot checks remain; Hugging Face account/org — pending and free quota unverified; mock interviews — absent; Colab account — route chosen by the owner 19 Dec (`DECISIONS.md` section 12); account creation not confirmed; Common Voice account — only if that dataset is selected; gated licence scans — pending; Insights host — pending for Phase 8 (`DECISIONS.md:58–84`; `.agent/T13-phase1-plan.md`, U1–U8; `.agent/T36-report.md:75–81`).
 
-## Android tooling on the owner's PC — 19 December 2026
+## Android tooling on the owner's PC — 20 December 2026 (morning)
 
-- Installed under `D:\Android\`: Android Studio 2026.2.3.7 unpacked; SDK command-line tools 1.1.17205650, platform-tools 37.0.3, emulator 37.3.10, and SDK licences; settings folder `D:\Android\.android` (`.agent/T29-report.md`; `.agent/T33-report.md:7–14,27–33`).
-- User environment variables: `ANDROID_HOME=D:\Android\Sdk`, `ANDROID_SDK_ROOT=D:\Android\Sdk`, `ANDROID_USER_HOME=D:\Android\.android`. The old C:-drive copies and downloaded zip files are gone. At the move check, free space was 68.01 GB on C: and 30.69 GB on D: (`.agent/T33-report.md:13–17,25–38`).
-- Not done: the Android 37.2 Google APIs x86_64 system image download was cancelled; no virtual device exists; acceleration was not checked; the emulator has never booted; Windows Hypervisor Platform status is unknown (`.agent/T29-report.md:37–45,62–66`; `.agent/T33-report.md:52–56`).
+- Installed under `D:\Android\`: Android Studio 2026.2.3.7 unpacked; SDK command-line tools 1.1.17205650, platform-tools 37.0.3, emulator 37.3.10, and SDK licences; settings folder `D:\Android\.android` (`.agent/T29-report.md`; `.agent/T33-report.md:7–14,27–33`). The Android 37.2 Google APIs x86_64 system image is installed at `D:\Android\Sdk\system-images\android-37.2\google_apis\x86_64`, version 8.0.0; T36 reports its size as 8,414.7 MB (`.agent/T36-report.md:35–46`).
+- User environment variables: `ANDROID_HOME=D:\Android\Sdk`, `ANDROID_SDK_ROOT=D:\Android\Sdk`, `ANDROID_USER_HOME=D:\Android\.android`. The old C:-drive copies and downloaded zip files are gone. After image installation, free space was 70.37 GB on C: and 22.54 GB on D: (`.agent/T33-report.md:13–17,25–38`; `.agent/T36-report.md:45–47`).
+- Docker's configured WSL location is `D:\DockerData\DockerDesktopWSL`; its data disk is `D:\DockerData\DockerDesktopWSL\disk\docker_data.vhdx` (9.32 GB). Docker Desktop was not running, so no live test was done (`.agent/T37-report.md`).
+- Not done: no virtual device exists; acceleration (`-accel-check`) was not run; the emulator has never booted; Windows Hypervisor Platform status is unknown (`.agent/T36-report.md:75–81`).
 - Resume from a fresh PowerShell window; set the environment values in that window if needed. Follow the D:-based sequence recorded in `.agent/T29-report.md`, “To resume later,” and `.agent/T33-report.md`, “Resume commands for later.”
 
-  1. Install the system image:
-     `& D:\Android\Sdk\cmdline-tools\latest\bin\sdkmanager.bat --sdk_root=D:\Android\Sdk "system-images/android-37.2/google_apis/x86_64"`
-  2. Create the virtual device:
+  1. Create the virtual device:
      `& D:\Android\Sdk\cmdline-tools\latest\bin\avdmanager.bat create avd -n saurara -k "system-images;android-37.2;google_apis;x86_64" --device "pixel_6"`
      Set `hw.ramSize=2048` in its `config.ini` as noted in T29.
-  3. Check acceleration:
+  2. Check acceleration:
      `& D:\Android\Sdk\emulator\emulator.exe -accel-check`
-  4. Run the headless boot check, then stop it:
+  3. Run the headless boot check, then stop it:
      `& D:\Android\Sdk\emulator\emulator.exe -avd saurara -no-snapshot -no-boot-anim -no-window`
      `& D:\Android\Sdk\platform-tools\adb.exe wait-for-device`
      `& D:\Android\Sdk\platform-tools\adb.exe shell getprop sys.boot_completed` (expect `1`)
@@ -74,9 +73,9 @@
 ## Start of next session
 
 - Read this `STATE.md`, then the dated entries in `DECISIONS.md`; read the in-progress `.agent/T17-report.md`.
-- First, check the T17 smoke-test result and continue baseline scoring.
-- Second, decide whether to resume the cancelled Android system-image download; the emulator is for UI work, not a Phase 1 scoring blocker.
-- Third, complete the licence check for the planned Whisper base export before downloading it (`.agent/T17-report.md`; `.agent/T14-model-licence-notes.md`).
+- First, resume T17: pre-fetch the FLEURS `ha_ng`/`en_us` test shards with a resumable download or use Colab, then rerun the smoke; no scores exist yet (`.agent/T17-report.md:1–8,32–42`).
+- Second, create the Android virtual device, then run the acceleration and boot checks; the system image is installed (`.agent/T36-report.md:75–81`).
+- Third, complete the licence check for the exact Whisper-base export before using it for scoring (`.agent/T17-report.md:23,44`; `.agent/T14-model-licence-notes.md`).
 
 ## Unproven / limits of this note
 
