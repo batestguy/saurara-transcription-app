@@ -1,5 +1,39 @@
 # STATE.md — the repo's single state note, 20 December 2026. Read this first; `Saurara.txt` is the spec, `DECISIONS.md` the decisions.
 
+## Current state — 20 December 2026, evening: prototype build in progress (read this first)
+
+**Owner direction (20 Dec 2026, afternoon):** prototype first — the NGO supplies practice interviews only after they are using the product. The owner rejected a one-screen demo, so the prototype is the whole loop: consent → import/record → offline transcript → correction screen with edit log → Hausa-to-English translation (marked machine) → exports (DOCX/PDF/SRT plus the contract JSON). The owner also directed: **skip training and the full model-scoring test**; finalise licence checks for prototype components only; engineer the product and see it work on the emulator. Recorded in `DECISIONS.md` section 14.
+
+**Plan:** `.agent/T50-usable-prototype-plan.md` — the whole-loop plan: five probe gates (P1–P5), then build steps B1–B6. The earlier one-screen plan (`.agent/T48-prototype-slice-plan.md`) was rejected by the owner.
+
+**Models chosen for the prototype**
+- **Speech to text:** Meta Omnilingual CTC 300M, sherpa-onnx int8 export, revision `6abf1ece…c094` (348 MB; export LICENSE Apache-2.0, checked 20 Dec 2026). Local copy: `…\saurara-eval\models\omnilingual-ctc-300m-int8-6abf1ece\`.
+- **Hausa-to-English translation:** `Helsinki-NLP/opus-mt-ha-en` (Apache-2.0, exact card checked 20 Dec 2026; no ready Android runner — T51). Phone runtime pinned: ONNX Runtime Android 1.32.0 (MIT, `app/TRANSLATION-PIN.md`).
+- **Speech vs silence:** own simple silence splitter (Silero weights are `to check` — `LICENCE-AUDIT.md` row 23; `.agent/T55-licence-checks-note.md`).
+- **Speaker labels:** no model — editor-assigned.
+- **Confidence:** the CTC model returns none → exports must say unavailable; never invent scores.
+
+**Probe gates — progress**
+- **P1 PASSED** (T53, `.agent/T53-report.md`): Capacitor 9.2.0 shell under `app/`, sherpa-onnx 2.0.4 AAR, plugin. APK builds, installs and launches on the `saurara` emulator; recognizer created (`recognizerCreated=true sampleChars=107`, Whisper-base local test model). Exact commands in `app/README.md`. Screenshot verified by the secretary.
+- **P2 PASSED** (T56, `.agent/T56-report.md`): Omnilingual model loads in the app on the emulator — `recognizerCreated=true hypothesisChars=135 decodeSeconds=9.48` for a 19 s Hausa FLEURS clip (id 1801). Usable Hausa: about 8 of 23 words wrong, consistent with the desktop probe (0.398). Screenshot `…\Temp\opencode\T56\probe-ha.png` (verified).
+- **P3 PARTIAL — translator runs on the emulator, output incomplete** (T57, `.agent/T57-report.md`): no ready ONNX export existed, so the model was exported locally to int8 ONNX (pinned in `app/TRANSLATION-PIN.md`); a hand-written Kotlin translator (unigram tokenizer + ONNX Runtime 1.32.0 Android greedy loop) ran on the emulator: `translatorReady=true englishChars=87 decodeSeconds=30.43`, screenshot `…\Temp\opencode\T57\probe-en.png` (verified by secretary). But the English is gist-level and stops early ("The construction of the universe was described as the ark of the universe and its first") against the full-precision desktop reference; int8 greedy decoding diverges and hits end-of-sequence early. **Do not present int8 output as a finished translation.** Untested fix candidates: full-precision ONNX, beam search, merged-decoder KV cache. Also: the merged ONNX Runtime library replaced sherpa's older copy — **P1/P2 were not re-run after that change and must be re-verified** before the ASR and translation stacks are used together. The machine's Hugging Face token is expired; downloads ran anonymously.
+- **P4** (DOCX/PDF on device), **P5** (foreground service on the **real phone**), **B1–B6** (screens: consent + library, storage + chunked transcription, editor + edit log, translation view, export + share) — NOT STARTED.
+- **Screen design/layout not chosen.** Owner asked on 20 Dec; secretary suggested a short design brief before B1–B6. Pending owner decision.
+
+**Model-test status — partial only; do NOT quote as results**
+- Full 1,268-file Omnilingual scoring was stopped at the owner's instruction (PC slow) after 27 Hausa rows: mean per-file WER 0.337, CER 0.092 (`evaluation/results/omnilingual-ctc-300m-fleurs-test-full-per-file.csv`). The rest is unscored.
+- 4+4 probe (8 files): Hausa WER 0.3980 CER 0.0818; English WER 0.1818 CER 0.0726 — indicative only (`.agent/T52-report.md`).
+- Whisper-base baseline (full, T42): English WER 0.1128, Hausa WER 1.5451 — comparison only; its export licence is `to check`.
+- `evaluation/colab-omnilingual.ipynb` was written (T54, partial) for a Colab run that was then dropped; its local dry-run failed and it was never run on Colab. Unverified.
+
+**Licence audit (`LICENCE-AUDIT.md`, updated 20 Dec 2026):** 15 allowed, 1 refused (RevAI), 15 to check. Cleared for the prototype: Meta Omnilingual export, `Helsinki-NLP/opus-mt-ha-en`, Capacitor 9.2.0 packages (MIT), sherpa-onnx 2.0.4 AAR (Apache-2.0). Still to check: Silero weights, `kotlin-stdlib:2.0.21` (fetch failed), and items not needed for the prototype (Whisper exports, pyannote/3D-Speaker, datasets).
+
+**Commit status (20 Dec 2026, evening):** on the owner's instruction everything above was committed and pushed to `origin` (branch `main`): the prototype shell under `app/` (source, pin files, README; model/audio/library files stay gitignored), the scoring-script changes (T45–T47 resume fix + T52 CTC backend), the updated `LICENCE-AUDIT.md`, `DECISIONS.md` and this note, `evaluation/colab-omnilingual.ipynb`, the partial omnilingual results CSV (27 Hausa rows — partial, not a full result), the `.agent/` plans, notes and reports through T57, and the two translation export scripts in `app/tools/translation-export/` (machine-specific temp paths inside). Previous HEAD was `9f805ba`.
+
+**Tooling gotchas found while building:** fresh PowerShell needs `JAVA_HOME=D:\Android\android-studio\jbr` for Gradle (AGP 9.4.1 needs Java 21+); `npm` on PATH is a silent stub → use `C:\Program Files\nodejs\npm.cmd` / `npx.cmd`; Gradle wrapper needs `networkTimeout=180000`, `retries=3`; emulator headless cold boot about 231 s, 2048 MB RAM (release the ASR recognizer before loading the translation model).
+
+**Still pending owner input:** design/layout brief for the screens; final Hausa consent wording (owner sign-off before any real recording); go-ahead to commit/push the work.
+
 ## Where we are
 
 - Phase 0 documents and shared contracts are recorded as in place; `DECISIONS.md` lists the contracts, README, and starter licence audit as done (`DECISIONS.md`, “Status of Phase 0 items”).
@@ -75,7 +109,7 @@
 - Recent edits: T32 recorded the owner-reported phone setting and incomplete emulator setup (`.agent/T32-report.md:4–16`).
 - Recent edits: T27 consolidated dated model, dataset, runtime, VAD, and speaker licence findings (`.agent/T27-report.md:4–27`).
 
-## Start of next session
+## Start of next session (superseded 20 December evening — see the "Current state" section at the top of this file)
 
 - Read this `STATE.md`, then the dated entries in `DECISIONS.md`; read `.agent/T42-report.md` for the full-test results and resume defect.
 - First, fix the evaluator's resume key: `file_id` is not unique. T42's one-pass CSV is complete, but a restarted or partial run can skip unscored recordings that share an ID; do not rely on resume until the key is fixed (`.agent/T42-report.md:35,46`).

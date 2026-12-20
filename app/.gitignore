@@ -1,0 +1,13 @@
+node_modules/
+.gradle/
+local.properties
+**/build/
+*.onnx
+*.wav
+*.so
+*.aar
+android/app/src/main/assets/model/
+android/app/src/main/assets/sample/
+android/app/libs/
+*.apk
+android/app/src/main/assets/translation/

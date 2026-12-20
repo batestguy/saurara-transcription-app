@@ -30,7 +30,17 @@ lengths), not the mean of per-file rates.
 
 Resumable: rows are appended and flushed per file to
 evaluation/results/<run-name>-per-file.csv; a rerun with the same
---run-name skips file_ids already present. Use --overwrite to restart.
+--run-name skips recordings already present. FLEURS ids repeat (the
+same sentence read by several speakers), so "already present" is keyed
+on (configuration, split, file_id, reference_text, audio_duration_s)
+plus occurrence order -- never file_id alone. No extra CSV column is
+needed, so existing result CSVs resume as fully done. Use --overwrite
+to restart. This assumes stored rows are a prefix of the stream in
+stream order, and that stream order does not change between runs;
+hand-edited or reordered CSVs are not supported. Resume must use
+--local-parquet-dir: the hub/streaming decoder has not been shown to
+produce the same decoded duration (hence the same resume key) as the
+local parquet decoder (T47/S1); resuming without it prints a warning.
 
 Notebook-friendly: pure functions (normalise, wer_cer, ...) import with
 only the standard library; heavy imports (numpy/sherpa-onnx/datasets)
@@ -55,7 +65,13 @@ NORMALISATION_RULE = (
 )
 MODEL_ID_SHERPA = "csukuangfj/sherpa-onnx-whisper-base"
 MODEL_ID_TRANSFORMERS = "openai/whisper-base"
+MODEL_ID_OMNILINGUAL_REPO = ("csukuangfj/sherpa-onnx-omnilingual-asr-1600-"
+                             "languages-300M-ctc-int8-2025-11-12")
+MODEL_ID_OMNILINGUAL_REVISION = "6abf1ece20cd2308bdb7d13cd78ec1c44fa4c094"
+MODEL_ID_OMNILINGUAL = (f"{MODEL_ID_OMNILINGUAL_REPO}"
+                        f"@{MODEL_ID_OMNILINGUAL_REVISION}")
 ENCODER_FAMILY = "whisper-encoder-decoder (seq2seq, not CTC)"
+ENCODER_FAMILY_OMNILINGUAL = "omnilingual-ctc-300m (CTC, sherpa-onnx int8)"
 LANG_CODE = {"Hausa": "ha", "English": "en"}
 LIMITATIONS = [
     "Read-speech only (FLEURS ha_ng / en_us test splits).",
@@ -132,6 +148,92 @@ def corpus_rates(rows: list[dict]) -> dict:
             "wer": wer, "char_edits": ce, "ref_chars": cr, "cer": cer}
 
 
+# ---------------------------------------------------------------- resume
+def resume_key(configuration, split, file_id, reference_text,
+               audio_duration_s):
+    """Identity of one recording for resume purposes, from CSV columns only.
+
+    FLEURS ids repeat for different speakers reading the same sentence,
+    so file_id (and even file_id + reference_text) does not identify a
+    recording; audio_duration_s (already stored per row, to 0.001 s)
+    separates those speakers. Recordings identical on every field fall
+    back to occurrence order in the stream.
+    """
+    return (configuration or "", split or "", file_id or "",
+            reference_text or "", audio_duration_s or "")
+
+
+RESUME_KEY_FIELDS = ("configuration", "split", "file_id",
+                       "reference_text", "audio_duration_s")
+
+
+def count_resume_keys(rows):
+    """Occurrence count per resume_key over existing CSV rows, in row order.
+
+    Reconstructing occurrences from row order is what keeps pre-fix
+    result CSVs (no occurrence column) recognised as done. Stored rows
+    must be a prefix of the stream in stream order (see module
+    docstring); hand-edited or reordered CSVs are not supported.
+
+    Raises ValueError on a short/truncated row (a resume-key field is
+    None) or a row with extra fields, instead of silently treating the
+    missing field as "" (T47/S2).
+    """
+    counts = {}
+    for n, r in enumerate(rows, start=2):
+        if None in r:
+            raise ValueError(
+                f"existing results CSV data row {n} has more fields than "
+                f"the header (None key present); refusing to resume -- "
+                "fix the file or restart with --overwrite")
+        missing = [f for f in RESUME_KEY_FIELDS if r.get(f) is None]
+        if missing:
+            raise ValueError(
+                f"existing results CSV data row {n} is missing resume-key "
+                f"field(s) {missing} (short/truncated row); refusing to "
+                "resume -- fix the file or restart with --overwrite")
+        k = resume_key(r.get("configuration"), r.get("split"),
+                       r.get("file_id"), r.get("reference_text"),
+                       r.get("audio_duration_s"))
+        counts[k] = counts.get(k, 0) + 1
+    return counts
+
+
+def read_resume_counts(out_csv: Path) -> dict:
+    """Validate an existing results CSV before appending to it (T47/S2/S3).
+
+    Raises ValueError if the file is empty, its header differs from
+    RESULT_COLUMNS, any row is short (see count_resume_keys), or the
+    file does not end with a newline (possible truncated last line,
+    which a new row would otherwise be glued onto).
+    """
+    with out_csv.open("rb") as fh:
+        fh.seek(0, 2)
+        size = fh.tell()
+        if size == 0:
+            raise ValueError(
+                f"existing results CSV {out_csv} is empty (no header); "
+                "refusing to resume -- fix the file or restart with "
+                "--overwrite")
+        fh.seek(-1, 2)
+        last = fh.read(1)
+    if last != b"\n":
+        raise ValueError(
+            f"existing results CSV {out_csv} does not end with a newline; "
+            "its last line may be truncated -- refusing to resume (a new "
+            "row would be glued onto it); fix the file or restart with "
+            "--overwrite")
+    with out_csv.open(newline="", encoding="utf-8") as fh:
+        reader = csv.DictReader(fh)
+        if reader.fieldnames != RESULT_COLUMNS:
+            raise ValueError(
+                f"existing results CSV {out_csv} header does not match "
+                f"RESULT_COLUMNS: got {reader.fieldnames!r}, expected "
+                f"{RESULT_COLUMNS!r}; refusing to resume -- fix the file "
+                "or restart with --overwrite")
+        return count_resume_keys(reader)
+
+
 # ---------------------------------------------------------------- manifest
 def read_manifest(manifest_path: Path) -> tuple[list[dict], list[dict]]:
     """Return (included rows, skipped rows). Gap rows are skipped, not errors."""
@@ -155,7 +257,7 @@ def _resample_to_16k(samples, sr_in: int):
     ).astype(np.float32)
 
 
-def _confidence_from_result(result) -> tuple[str, str]:
+def _confidence_from_result(result, encoder_family: str = ENCODER_FAMILY) -> tuple[str, str]:
     """Per-word confidence if the backend exposes it, else explicit unavailable."""
     words = getattr(result, "words", None) or []
     probs = []
@@ -169,7 +271,7 @@ def _confidence_from_result(result) -> tuple[str, str]:
         return "available", ";".join(probs)
     return ("unavailable",
             "backend result carries no per-word probabilities "
-            f"(encoder family: {ENCODER_FAMILY})")
+            f"(encoder family: {encoder_family})")
 
 
 class SherpaBackend:
@@ -192,6 +294,7 @@ class SherpaBackend:
             num_threads=num_threads, debug=False,
         )
         self.model_id, self.name = MODEL_ID_SHERPA, "sherpa_onnx"
+        self.encoder_family = ENCODER_FAMILY
 
     def transcribe(self, samples, sr_in: int, lang_code: str) -> tuple[str, str, str]:
         x = _resample_to_16k(samples, sr_in)
@@ -203,7 +306,8 @@ class SherpaBackend:
         _ = lang_code
         self.recognizer.decode_stream(stream)
         result = stream.result
-        status, detail = _confidence_from_result(result)
+        status, detail = _confidence_from_result(
+            result, getattr(self, "encoder_family", ENCODER_FAMILY))
         return result.text.strip(), status, detail
 
 class TransformersBackend:
@@ -216,6 +320,7 @@ class TransformersBackend:
         self.pipe = pipeline("automatic-speech-recognition", model=model_id,
                              return_timestamps="word")
         self.model_id, self.name = model_id, "transformers"
+        self.encoder_family = ENCODER_FAMILY
 
     def transcribe(self, samples, sr_in: int, lang_code: str) -> tuple[str, str, str]:
         import numpy as np
@@ -269,6 +374,39 @@ def sherpa_backend_for_language(lang_code: str, model_dir: str | None,
     backend = object.__new__(SherpaBackend)
     backend.recognizer, backend.model_id, backend.name = (
         rec, MODEL_ID_SHERPA, "sherpa_onnx")
+    backend.encoder_family = ENCODER_FAMILY
+    return backend
+
+
+def sherpa_omnilingual_backend(model_dir: str | None,
+                              num_threads: int = 4):
+    """Omnilingual CTC 300M int8 via sherpa-onnx (T52).
+
+    `from_omnilingual_asr_ctc` in sherpa-onnx 2.0.4 takes only
+    (model, tokens, num_threads, decoding_method, debug, provider) --
+    there is NO language argument. One recognizer is therefore shared
+    by all language conditions and `lang_code` is not passed (SherpaBackend
+    .transcribe already ignores it). Recorded here so the CSV/report
+    never implies a per-file language was set.
+    """
+    import sherpa_onnx
+    from huggingface_hub import snapshot_download
+    if model_dir is None:
+        model_dir = snapshot_download(
+            repo_id=MODEL_ID_OMNILINGUAL_REPO,
+            revision=MODEL_ID_OMNILINGUAL_REVISION,
+            allow_patterns=["model.int8.onnx", "tokens.txt"],
+        )
+    d = Path(model_dir)
+    rec = sherpa_onnx.OfflineRecognizer.from_omnilingual_asr_ctc(
+        model=str(d / "model.int8.onnx"),
+        tokens=str(d / "tokens.txt"),
+        num_threads=num_threads, debug=False,
+    )
+    backend = object.__new__(SherpaBackend)
+    backend.recognizer, backend.model_id, backend.name = (
+        rec, MODEL_ID_OMNILINGUAL, "sherpa_onnx")
+    backend.encoder_family = ENCODER_FAMILY_OMNILINGUAL
     return backend
 
 
@@ -362,16 +500,32 @@ def evaluate(manifest_path: Path, out_csv: Path, backend_name: str = "sherpa",
         raise SystemExit("no included_phase1_test rows in manifest")
 
     out_csv.parent.mkdir(parents=True, exist_ok=True)
-    done: set[str] = set()
+    # Resume key (T45): key on columns already in every output CSV plus
+    # occurrence order (see resume_key), never file_id alone.
+    done_counts: dict[tuple[str, ...], int] = {}
     if out_csv.exists() and not overwrite:
-        with out_csv.open(newline="", encoding="utf-8") as fh:
-            done = {row["file_id"] for row in csv.DictReader(fh)}
-        print(f"resume: {len(done)} already-scored file(s) in {out_csv} will be skipped")
+        done_counts = read_resume_counts(out_csv)
+        print(f"resume: {sum(done_counts.values())} stored row(s) "
+              f"in {out_csv}; matching recordings will be skipped")
+        if not local_parquet_dir:
+            print("WARNING: resuming without --local-parquet-dir: resume "
+                  "keys rely on the decoded audio duration, and the "
+                  "hub/streaming decoder has not been shown to produce "
+                  "the same duration as the local parquet decoder; use "
+                  "--local-parquet-dir for resume until that is checked "
+                  "(T47/S1)")
+    seen_counts: dict[tuple[str, ...], int] = {}
     mode = "w" if overwrite or not out_csv.exists() else "a"
 
     backends: dict[str, object] = {}
 
     def backend_for(condition: str, lang: str):
+        if backend_name == "sherpa-omnilingual":
+            # Language-agnostic CTC recognizer: build once, share it.
+            if "omnilingual" not in backends:
+                backends["omnilingual"] = sherpa_omnilingual_backend(
+                    model_dir, num_threads)
+            return backends["omnilingual"]
         if condition not in backends:
             if backend_name == "sherpa":
                 backends[condition] = sherpa_backend_for_language(
@@ -395,10 +549,15 @@ def evaluate(manifest_path: Path, out_csv: Path, backend_name: str = "sherpa",
                 if limit_per_condition is not None and n_this >= limit_per_condition:
                     break
                 fid = ex["file_id"] or f"{row['configuration']}-{n_this}"
-                if fid in done:
-                    continue
                 if ex["samples"] is None:
                     raise RuntimeError(f"no audio array for file_id={fid}")
+                key = resume_key(row["configuration"], row["split_name"], fid,
+                                 ex["reference"],
+                                 f"{len(ex['samples']) / ex['sampling_rate']:.3f}")
+                occurrence = seen_counts.get(key, 0)
+                seen_counts[key] = occurrence + 1
+                if occurrence < done_counts.get(key, 0):
+                    continue
                 hyp, conf_status, conf_detail = backend.transcribe(
                     ex["samples"], ex["sampling_rate"], lang)
                 s = wer_cer(ex["reference"], hyp)
@@ -420,7 +579,8 @@ def evaluate(manifest_path: Path, out_csv: Path, backend_name: str = "sherpa",
                     "confidence_status": conf_status,
                     "confidence_detail": conf_detail,
                     "model_id": backend.model_id, "backend": backend.name,
-                    "encoder_family": ENCODER_FAMILY,
+                    "encoder_family": getattr(backend, "encoder_family",
+                                              ENCODER_FAMILY),
                     "normalisation": NORMALISATION_RULE,
                 })
                 fh.flush()  # checkpoint per file: a rerun skips done rows
@@ -469,7 +629,98 @@ def self_test() -> None:
              "ref_chars": "50"}]
     r = corpus_rates(rows)
     assert abs(r["wer"] - 4 / 40) < 1e-9 and abs(r["cer"] - 5 / 100) < 1e-9, r
+    # T45: same file_id + reference, different durations = different keys,
+    # so deleting the first of a duplicate pair leaves the second intact.
+    fake = [
+        {"configuration": "ha_ng", "split": "test", "file_id": "1991",
+         "reference_text": "text", "audio_duration_s": "1.000"},
+        {"configuration": "ha_ng", "split": "test", "file_id": "1991",
+         "reference_text": "text", "audio_duration_s": "2.500"},
+    ]
+    counts = count_resume_keys(fake)
+    assert len(counts) == 2 and sorted(counts.values()) == [1, 1], counts
+    after_delete = count_resume_keys(fake[1:])
+    assert resume_key("ha_ng", "test", "1991", "text", "1.000") \
+        not in after_delete
+    assert resume_key("ha_ng", "test", "1991", "text", "2.500") \
+        in after_delete
+    _self_test_resume_loop()
     print("self-test OK: normalisation, WER/CER (incl. empty ref), corpus rates")
+
+
+def _self_test_resume_loop() -> None:
+    """T47/S4: run evaluate() end-to-end twice on a stubbed fixture.
+
+    Stdlib-only: monkeypatches the example stream and the sherpa backend
+    factory, uses a temp dir. (a) A second run with no change appends
+    zero rows. (b) Deleting the first of two rows that share file_id and
+    reference (different durations) makes the next run append exactly
+    that missing recording.
+    """
+    import tempfile
+    examples = [
+        {"file_id": "1991", "reference": "same text",
+         "samples": [0.0] * 16000, "sampling_rate": 16000},
+        {"file_id": "1991", "reference": "same text",
+         "samples": [0.0] * 32000, "sampling_rate": 16000},
+    ]
+
+    class StubBackend:
+        model_id, name = "stub-model", "stub"
+
+        def transcribe(self, samples, sr_in, lang_code):
+            return "same text", "unavailable", "stub backend"
+
+    def fake_iter(dataset_id, config, split, local_parquet_dir=None):
+        for ex in examples:
+            yield dict(ex)
+
+    def fake_backend(lang_code, model_dir, num_threads=4):
+        return StubBackend()
+
+    real_iter = globals()["iter_condition_examples"]
+    real_factory = globals()["sherpa_backend_for_language"]
+    globals()["iter_condition_examples"] = fake_iter
+    globals()["sherpa_backend_for_language"] = fake_backend
+    try:
+        with tempfile.TemporaryDirectory() as td:
+            td = Path(td)
+            manifest, out = td / "manifest.csv", td / "out-per-file.csv"
+            with manifest.open("w", newline="", encoding="utf-8") as fh:
+                w = csv.writer(fh)
+                w.writerow(["dataset_id", "configuration", "split_name",
+                            "language_condition", "use_in_phase1"])
+                w.writerow(["fake", "ha_ng", "test", "Hausa",
+                            "included_phase1_test"])
+
+            def run():
+                # local_parquet_dir is only passed through to the stubbed
+                # iterator; it also keeps the T47/S1 warning out of here.
+                evaluate(manifest, out, backend_name="sherpa",
+                         local_parquet_dir="stub", overwrite=False)
+
+            def read_rows():
+                with out.open(newline="", encoding="utf-8") as fh:
+                    return list(csv.DictReader(fh))
+
+            run()
+            assert [r["audio_duration_s"] for r in read_rows()] == \
+                ["1.000", "2.000"], read_rows()
+            run()  # (a) nothing missing: appends zero rows
+            assert len(read_rows()) == 2, read_rows()
+            kept = read_rows()[1:]  # delete first of the duplicate pair
+            with out.open("w", newline="", encoding="utf-8") as fh:
+                w = csv.DictWriter(fh, fieldnames=RESULT_COLUMNS)
+                w.writeheader()
+                w.writerows(kept)
+            run()  # (b) appends exactly the deleted recording
+            rows = read_rows()
+            assert len(rows) == 2, rows
+            assert sorted(r["audio_duration_s"] for r in rows) == \
+                ["1.000", "2.000"], rows
+    finally:
+        globals()["iter_condition_examples"] = real_iter
+        globals()["sherpa_backend_for_language"] = real_factory
 
 
 def main(argv=None) -> None:
@@ -481,10 +732,13 @@ def main(argv=None) -> None:
                    help="results file is results/<run-name>-per-file.csv")
     p.add_argument("--results-dir", default=None,
                    help="default: <manifest dir>/results")
-    p.add_argument("--backend", choices=["sherpa", "transformers"],
+    p.add_argument("--backend",
+                   choices=["sherpa", "transformers", "sherpa-omnilingual"],
                    default="sherpa")
     p.add_argument("--model-dir", default=None,
-                   help="local sherpa-onnx-whisper-base dir (else HF cache)")
+                   help="local sherpa model dir (else HF cache); for "
+                        "--backend sherpa-omnilingual it must contain "
+                        "model.int8.onnx and tokens.txt")
     p.add_argument("--limit-per-condition", type=int, default=None,
                    help="smoke-test cap per language condition")
     p.add_argument("--num-threads", type=int, default=4)

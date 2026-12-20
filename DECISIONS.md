@@ -161,6 +161,20 @@ Amended 20 December 2026 — see section 13.
 
 **Sources:** `Saurara.txt` (“Products and scope”, “Target architecture”, “Phase 11”, “Cross-cutting rules”); `AGENTS.md` (“Out of scope for the first release”, “Verified facts to build on”); owner instruction (20 December 2026).
 
+## 14. Prototype-first build decided 20 December 2026
+
+**Decision:** On 20 December 2026 the owner directed that the product be engineered before the full model bake-off and before the NGO's practice interviews exist. The NGO supplies recordings after they begin using the product; the owner sells the idea, the NGO buys and uses it, and their consented recordings and corrections feed retraining later. The owner therefore directed:
+- the prototype is the **whole loop** — consent screen, record/import, offline transcript, correction screen with a saved edit log, Hausa-to-English translation (machine translation marked), and exports (DOCX/PDF/SRT plus the contract JSON). A one-screen demo slice was rejected;
+- **training and the full model-scoring test are skipped** for now; the product is built and checked on the emulator;
+- licence checks are finalised only for the components the prototype uses;
+- models for the prototype: **Meta Omnilingual CTC 300M** (speech to text, Hausa), **Helsinki-NLP/opus-mt-ha-en** (Hausa-to-English), **own simple silence splitter** (Silero weights are not covered by its licence text, so not bundled), **no speaker model** (editor-assigned labels); exports must state confidence is unavailable (CTC gives none) and must never invent it.
+
+**Why:** the owner wants the product in the NGO's hands first; practice interviews and any retraining data follow from use. Full-test scoring was stopped mid-run (27 Hausa rows scored; not quotable as a result) after the owner found the PC slow, and the Colab route was prepared but then dropped under the skip decision.
+
+**Status:** decided; implementation in progress. Plan in `.agent/T50-usable-prototype-plan.md`. Probes P1 (prebuilt speech engine on the emulator) and P2 (Omnilingual Hausa text on the emulator) passed; P3 (translation on the emulator) in progress; P4, P5 and the screens not started. State and uncommitted work: see `STATE.md` "Current state — 20 December 2026, evening".
+
+**Sources:** owner instructions (20 December 2026, afternoon); `.agent/T48-prototype-slice-plan.md` (rejected one-screen plan); `.agent/T50-usable-prototype-plan.md`; `.agent/T49-omnilingual-licence-note.md`, `.agent/T51-translation-route-note.md`, `.agent/T55-licence-checks-note.md`; `.agent/T53-report.md`, `.agent/T56-report.md`.
+
 ## Status of Phase 0 items
 
 **Done**
