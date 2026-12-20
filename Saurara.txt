@@ -6,7 +6,7 @@ One public repository, two products, one contract. The products stay distinct; t
 
 ### `app/` — Saurara
 
-An offline Android app for recording or importing long Hausa/English interviews, producing verbatim transcripts with speaker labels, correcting and tidying text, translating to English, and exporting NGO formats and ODK data.
+An offline Android app for recording or importing long Hausa/English interviews, producing verbatim transcripts with speaker labels, correcting and tidying text, translating to English, and exporting NGO formats and ODK data. After transcription, correction, and export, and only with NGO consent, Saurara links to a free online service run by the owner where the recording and corrected transcript can be uploaded for future training. The service, not Saurara, handles uploads; the path must not go live until its Phase 11 safeguards are designed.
 
 ### `insights/` — Saurara Insights
 
@@ -16,7 +16,7 @@ A static, offline analytics app. It reads Saurara exports and creates a one-page
 
 Versioned transcript-export and edit-log contracts, each documented in prose and JSON Schema 2020-12. Saurara writes these exports; Insights reads them.
 
-The first release excludes read-back to the speaker, Hausa TTS, the DeepSeek layer, training uploads, upload consent, redaction, and a relay. A minimal per-recording consent screen in Hausa and English stays in Saurara. The edit log stays local and can be exported as JSON for Insights; any retraining use is optional and later.
+The first release excludes read-back to the speaker, Hausa TTS, the DeepSeek layer, redaction, and a relay. A minimal per-recording consent screen in Hausa and English stays in Saurara. The app workflow also includes a separate, NGO-consented retraining contribution: after transcription, correction, and export, Saurara links to the owner's free online service for uploading the recording and corrected transcript for future training. Saurara does not host uploads; the upload path must wait for the Phase 11 safeguards. The edit log stays local and can be exported as JSON for Insights.
 
 ## Target architecture
 
@@ -28,6 +28,7 @@ The first release excludes read-back to the speaker, Hausa TTS, the DeepSeek lay
 - Local-first storage for projects, recordings, chunks, speakers, turns, words, edits, installed models, and settings.
 - Model manager that downloads on Wi-Fi only, verifies checksums, swaps models atomically, keeps the previous model, and supports rollback.
 - Exporter for DOCX, PDF, NVivo TSV, MAXQDA, ATLAS.ti via SRT/VTT, direct SRT/VTT, and the shared transcript contract.
+- After transcript correction and export, open a hyperlink to a free online upload service run by the owner; only after NGO consent may the service receive the voice recording and corrected transcript for future training. Saurara does not host uploads or store service secrets. Keep the upload path inactive until Phase 11 safeguards are designed.
 - ODK bridge that accepts an audio intent from ODK Collect and returns transcript text and status; document the path for long-running jobs.
 - No secrets or telemetry; offline by default.
 
@@ -134,7 +135,7 @@ Work in phase order and stop at each phase’s “Done when” point before star
 - How will the model manager download on Wi-Fi only, check checksums, swap atomically, keep the previous model, and support rollback?
 - How will word and turn-level confidence use Phase 1’s threshold and represent unavailable word confidence?
 - Should the first speaker default to interviewer and later speakers to respondents, with editor override? Record the choice.
-- How will the minimal Hausa/English consent screen record permission for each recording? Upload consent remains out of scope.
+- How will the minimal Hausa/English consent screen record permission for each recording? NGO consent for the retraining upload is part of the workflow; how that consent is shown and recorded is a Phase 3–4 question. Separate model-improvement consent remains a Phase 11 safeguard to design.
 - What low-literacy and accessibility support is needed: large tap targets, clear icons, Hausa strings where practical, and little text on primary screens?
 - What happens when storage is full, and how can audio be deleted after export?
 
@@ -163,7 +164,7 @@ Work in phase order and stop at each phase’s “Done when” point before star
 - How will the edit log record old word, new word, time, turn index, word index, and edit type? How do undo and redo map to it?
 - Which header fields are editable: project, identifier, date, place, interviewer, languages, and consent?
 - How can people find low-confidence words, find speaker turns, jump to a timestamp, use shortcuts or bulk actions, and move to the next turn accessibly?
-- How will the JSON edit-log export follow the shared contract for Insights? Any retraining use remains optional and later.
+- How will the JSON edit-log export follow the shared contract for Insights? The consent-gated retraining contribution is part of the workflow; consent recording and the Phase 11 safeguards remain to be designed.
 
 **Deliverables**
 - Editor screen with speaker turns, tap-to-play, low-confidence underlining, speaker rename, merge/split, notes, header block, and search.
@@ -309,28 +310,33 @@ Work in phase order and stop at each phase’s “Done when” point before star
 
 **Done when (Hoped achievement):** The end-to-end handoff works on five or more transcripts, reviewers can answer triage questions from the brief, limitations are documented, and contract gaps have a proposed paired change.
 
-## Phase 11 — Optional later phase: edit-log analysis and retraining
+## Phase 11 — Retraining contribution and model improvement
 
-**Goal:** Consider this phase only if real corrections are later needed for model improvement. Saurara and Insights work without it; uploads are not part of the first release.
+**Goal:** Provide the consent-gated retraining contribution in Saurara's workflow and improve models from approved corrections, while keeping the local edit-log analysis path. The app links to a free online service run by the owner; the service, not Saurara, handles uploads. This decision sets the direction; it is not evidence that the service or safeguards are already in place. The upload path must not go live until its safeguards are designed and reviewed.
 
 **Key questions**
 - For the minimal path, which patterns matter in a local analysis of JSON edit logs: edit density, common corrections, or low-confidence regions?
-- Only if the owner later chooses the full path: are uploads worth their privacy and infrastructure costs? How would separate model-improvement consent, storage location, redaction of names/phone numbers/places/identifiers, audio silencing by word timestamps, NGO approval, a secret-holding relay, withdrawal, and deletion work?
-- Any storage outside Nigeria is subject to Part VIII of the Nigeria Data Protection Act 2023. What legal review and no-cost hosting option are required before proceeding?
-- If monthly retraining is considered, should updates ship merged models or adapters, based on what the phone runtime can use?
-- Does any future model beat the current model on the real-world holdout and read-speech tests without regressing on English?
+- Owner decision: after transcription, correction, and export, Saurara links to the owner's free online service. Only with NGO consent may the service receive the voice recording and corrected transcript for future training. How should the app show and record this consent? The app must not host uploads or store service secrets.
+- Before the upload path goes live, how will separate model-improvement consent, storage location, redaction of names/phone numbers/places/identifiers, audio silencing by word timestamps, NGO admin approval, withdrawal, and deletion work?
+- Any storage outside Nigeria is subject to Part VIII of the Nigeria Data Protection Act 2023. What legal review is needed before proceeding?
+- What hosting and operating arrangement will keep the service free for NGOs without incurring an unapproved cost?
+- How will the owner-run service handle any model-hosting credentials without placing secrets in Saurara? Whether a separate relay is needed remains open; a relay remains outside the first release.
+- If monthly retraining is used, should updates ship merged models or adapters, based on what the phone runtime can use?
+- Does a future model beat the current model on the real-world holdout and read-speech tests without regressing on English?
 
 **Deliverables — minimal local path**
 - Offline script or notebook that reads edit-log exports and reports edit density and common correction patterns.
 - Documentation that the analysis is local-only and requires no uploads.
 
-**Deliverables — full path only if chosen**
-- Separate consent choices for transcription, model improvement, and storage outside Nigeria.
-- Redaction and review flow, NGO admin approval, relay that keeps the Hugging Face token outside the app, and end-to-end deletion.
+**Deliverables — consent-gated contribution path**
+- Hyperlink from Saurara to the owner's free online service, with NGO consent required before the voice recording and corrected transcript can be uploaded for future training; Saurara does not host uploads or store service secrets.
+- Separate consent choices for transcription, model improvement, and storage outside Nigeria; documented storage location and any NDPA Part VIII review; redaction and audio-silencing review; NGO admin approval; withdrawal and deletion.
+- Service-side credential handling that keeps secrets out of the app; do not add a relay to the first release.
 - Privacy documents reviewed by a Nigerian data protection professional.
 - One retraining cycle that passes or fails the agreed gate correctly.
+- Do not activate the upload path until the consent, privacy, storage, security, deletion, and legal safeguards are designed and reviewed.
 
-**Done when (Hoped achievement):** The optional local path reports patterns from edit logs. The full upload and retraining path stays unbuilt unless explicitly chosen and consent, redaction, relay, deletion, and legal review are in place.
+**Done when (Hoped achievement):** The local path reports patterns from edit logs, and the consent-gated upload and retraining path is implemented with documented safeguards before it goes live. An approved contribution completes a retraining cycle evaluated against the agreed gate.
 
 ## Phase 12 — Release, documentation, and licence audit
 
@@ -349,7 +355,7 @@ Work in phase order and stop at each phase’s “Done when” point before star
 - Insights hosted statically and the single repository released with a tag.
 - Sample brief and sample export with no personal data.
 - Links between the product documentation and the shared contract.
-- Release note stating what is included and deferred, including no read-back, no Hausa TTS, no DeepSeek, and no uploads in the first release.
+- Release note stating what is included and deferred: the consent-gated contribution path is in scope, but it cannot go live until the Phase 11 safeguards are in place; read-back, Hausa TTS, DeepSeek, redaction, relay, and any Phase 11 safeguards not yet built remain deferred.
 
 **Done when (Hoped achievement):** The single public repository is documented, licence-checked, and tagged; the sample Saurara export renders in Insights; and deferred features are clearly stated.
 
@@ -364,5 +370,5 @@ Work in phase order and stop at each phase’s “Done when” point before star
 - Degrade, do not guess: missing language tags or speaker roles must appear as limitations in exports and briefs.
 - Keep Insights descriptive. Warn on small samples; do not imply qualitative coding or statistical significance. State the limits of each published artifact.
 - Reject unknown major contract versions, warn on minor versions, and show the schema version in the brief.
-- First-release exclusions: read-back, Hausa TTS, DeepSeek, training uploads, upload consent, redaction, and relay. Keep only the minimal per-recording consent screen in Hausa and English.
-- Test evaluation, model gates, exports, parsing, and metrics. Add redaction tests only if the optional full upload path is later approved.
+- First-release exclusions: read-back, Hausa TTS, DeepSeek, redaction, and relay. Keep the minimal per-recording consent screen in Hausa and English. The workflow also includes the NGO-consented link to the owner's free online upload service for the recording and corrected transcript; Saurara does not host uploads, and the path must not go live until the Phase 11 safeguards are designed and reviewed.
+- Test evaluation, model gates, exports, parsing, and metrics. Test redaction for the Phase 11 upload path before it goes live.

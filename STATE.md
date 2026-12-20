@@ -1,11 +1,13 @@
-# STATE.md — the repo's single state note, 20 December 2026 (morning). Read this first; `Saurara.txt` is the spec, `DECISIONS.md` the decisions.
+# STATE.md — the repo's single state note, 20 December 2026. Read this first; `Saurara.txt` is the spec, `DECISIONS.md` the decisions.
 
 ## Where we are
 
 - Phase 0 documents and shared contracts are recorded as in place; `DECISIONS.md` lists the contracts, README, and starter licence audit as done (`DECISIONS.md`, “Status of Phase 0 items”).
 - T30 records fixes for B1, S1–S4, S10, O1, and O14; T27 later consolidates the dated Phase 1 licence checks and the current audit counts (`.agent/T30-report.md:5–16`; `.agent/T27-report.md:4–27`).
-- Phase 1 has started: its plan has 14 tickets, a test manifest exists, and the baseline scoring report remains in progress (`.agent/T13-phase1-plan.md`; `.agent/T16-report.md`; `.agent/T17-report.md`).
-- No Android app code or bake-off score exists yet. The T17 script, help, self-test, compile checks, and Whisper-base model path are proven; the FLEURS smoke run is blocked on network data fetches (`.agent/T17-report.md:25–45`). `evaluation/requirements.txt` pins Python 3.12.13 (`AGENTS.md`, “No code exists yet”; `evaluation/requirements.txt:1`).
+- Phase 1 has started, and the first full-test Whisper-base baseline is complete: 1,268 rows from FLEURS test splits (621 Hausa, 647 English) (`.agent/T42-report.md:5,8,33`).
+- English WER/CER are 0.1128/0.0526; Hausa 1.5451/0.6880; combined 0.8609/0.3745 (`.agent/T42-report.md:22–24`).
+- No app code exists yet; Phase 0 is documents only (`AGENTS.md:14–15`). T42 scored the Whisper-base model only; the multi-model bake-off report remains planned (`.agent/T42-report.md:30`; `.agent/T13-phase1-plan.md:66,73`). The baseline covers read speech only; mock interviews and mixed speech are unmeasured (`.agent/T42-report.md:25–28,49`).
+- Scope update — 20 December 2026: the consent-gated retraining contribution is now in scope. After transcription, correction, and export, the app links to the owner's free upload service; only with NGO consent may it receive the recording and corrected transcript. Safeguards remain to be designed and reviewed before uploads go live; see `DECISIONS.md` section 13 (`.agent/T43-report.md:5–7,19–24`).
 
 ## Phase 0 — done and open
 
@@ -20,8 +22,9 @@
 
 ## Licence gate snapshot
 
-- The audit counts 31 rows: 15 allowed, 0 with a share-alike note, 1 refused, 0 conflict to resolve, and 15 to check. These counts do not approve an unchecked package or checkpoint (`LICENCE-AUDIT.md`, “Closing summary”).
+- The audit counts 31 rows: 14 allowed, 0 with a share-alike note, 1 refused, 0 conflict to resolve, and 16 to check. These counts do not approve an unchecked package or checkpoint (`LICENCE-AUDIT.md:76`).
 - Whisper base, small, and large-v3 cards were corrected to Apache-2.0; the sherpa-onnx runtime is Apache-2.0. The converted model exports and exact packaged runtime still need their own licence checks (`LICENCE-AUDIT.md` rows 22, 37–40; `.agent/T14-model-licence-notes.md`).
+- The exact `csukuangfj/sherpa-onnx-whisper-base` export snapshot used for scoring (`bb53ee204431c90d314c1cc08d28d23e5b7927cc`) has no licence tag in its API metadata and no README or LICENSE in the listed files. The README raw URL returns HTTP 404 (secretary check 20 Dec). Its audit row is `to check`; bundling is not approved. The source `openai/whisper-base` is Apache-2.0, but that does not establish a licence for this converted export (`.agent/T40-report.md:7–19`; `LICENCE-AUDIT.md:37,76`).
 - Silero’s repository licence text is MIT, but coverage of the model weights and exact bundled files remains unconfirmed (`LICENCE-AUDIT.md` row 23; `.agent/T19-vad-licence-note.md`).
 - The checked CLEAR Hausa checkpoint is CC-BY-SA-4.0; its required share-alike note is absent, no prebuilt Hausa phone export was found, and conversion is unverified (`LICENCE-AUDIT.md` row 41; `.agent/T14-model-licence-notes.md`).
 - The pyannote conversion and exact 3D-Speaker checkpoint remain to check; editor-assigned speaker labels are the fallback (`LICENCE-AUDIT.md` rows 44–45; `.agent/T20-speaker-licence-notes.md`).
@@ -32,30 +35,32 @@
 - The 14-ticket plan starts with licences and test data, then baseline scoring; the remaining tickets cover Colab, results, phone measurements, VAD and speaker tests, confidence handling, the bake-off report, and licence consolidation (`.agent/T13-phase1-plan.md`, ticket table).
 - The manifest includes only FLEURS Hausa `ha_ng` test and English `en_us` test. Both are read-speech sets. NaijaS2ST has no verified test split and is excluded; mixed speech is not measured; the planned 5–10 mock interviews do not exist. Phase 1 scores therefore are not real-world interview evidence (`evaluation/test-manifest.csv:2–6`; `DECISIONS.md:58–64`).
 - Dated notes exist for model, dataset, VAD, and speaker licence checks; some bundle and weight checks remain open (`.agent/T14-model-licence-notes.md`; `.agent/T15-dataset-access-notes.md`; `.agent/T19-vad-licence-note.md`; `.agent/T20-speaker-licence-notes.md`).
-- T17 remains in progress: its script is written; help, self-test, and compile checks pass; the Whisper-base model path is proven on the export sample. The FLEURS smoke run is blocked on data-fetch network failures, so no scores exist. Next: pre-fetch the `ha_ng`/`en_us` test shards with a resumable download or use Colab, then rerun the smoke (`.agent/T17-report.md:25–45`). The Whisper-base export's own licence remains unchecked (`.agent/T14-model-licence-notes.md`). Word-level confidence is unavailable on the sherpa path (`.agent/T17-report.md:31,38`). The Transformers fallback has not been run (`.agent/T17-report.md:34,41–45`).
-- Compute route: the owner chose the free Colab account route for Phase 1 baseline scoring; creation of the account is not confirmed, and free GPU availability, memory, and time limits remain unverified (`DECISIONS.md`, section 12; `.agent/T13-phase1-plan.md`, U3).
-- Owner checklist: phone developer mode — owner reports set, not independently checked; emulator — system image installed, but no virtual device; acceleration and boot checks remain; Hugging Face account/org — pending and free quota unverified; mock interviews — absent; Colab account — route chosen by the owner 19 Dec (`DECISIONS.md` section 12); account creation not confirmed; Common Voice account — only if that dataset is selected; gated licence scans — pending; Insights host — pending for Phase 8 (`DECISIONS.md:58–84`; `.agent/T13-phase1-plan.md`, U1–U8; `.agent/T36-report.md:75–81`).
+- The T17 scoring tool is in place: its script, help, self-test, compile checks, and Whisper-base model path are proven. T38 added `--local-parquet-dir`, which T42 used with local shards; hub streaming remains the default (`.agent/T17-report.md:25–45`; `.agent/T38-report.md:7–10`; `.agent/T42-report.md:17`).
+- `evaluation/requirements.txt` pins Python 3.12.13 (`evaluation/requirements.txt:1`).
+- The FLEURS `ha_ng` shard (769,629,837 bytes) and `en_us` shard (401,722,686 bytes) are cached at `C:\Users\TOSHIBA\AppData\Local\Temp\opencode\saurara-eval\fleurs\`. The offline `smoke-t17` run used 2 files per language and wrote 4 rows: English WER 0.0750 (3/40 words), Hausa WER 1.2917 (62/48 words), combined WER 0.7386 (65/88 words), and combined CER 0.2484 (120/483 chars) (`.agent/T38-report.md:11,20–31,33–38`; `evaluation/results/smoke-t17-per-file.csv:1–5`).
+- The full-test run completed in one uninterrupted pass and wrote 1,268 data rows (621 Hausa, 647 English). Every row has numeric WER and CER; the model is `csukuangfj/sherpa-onnx-whisper-base` (`.agent/T42-report.md:5,8,30,33`).
+- Corpus results: English WER 0.1128 (1,644/14,571 words), CER 0.0526 (4,410/83,878 chars); Hausa WER 1.5451 (24,617/15,932 words), CER 0.6880 (59,267/86,146 chars); combined WER 0.8609 (26,261/30,503 words), CER 0.3745 (63,677/170,024 chars) (`.agent/T42-report.md:22–24`).
+- Confidence is `unavailable` on all 1,268 rows because the export carries no per-word probabilities (`.agent/T42-report.md:33`).
+- Hausa results are very weak: median per-file WER 1.2593 and maximum 4.3750. The log recorded 363 token-limit warnings and 70 clips cut at 30 seconds; their effect was not investigated, so this is a limitation and open question, not a quality verdict (`.agent/T42-report.md:34,36,47`).
+- The run used local FLEURS shards and a cached model snapshot with offline flags. No network monitor was run, so offlineness was not independently checked (`.agent/T42-report.md:17,50`).
+- The evaluation covers FLEURS read-speech test splits only; mock interviews and mixed speech are not measured. The test set remains held out from training. The earlier 4-row smoke remains as a smoke artifact, not a Hausa quality estimate, and is superseded by this full-test baseline (`.agent/T42-report.md:25–28,49`; `.agent/T38-report.md:45–47`).
+- Known defect: resume logic keys on `file_id` alone, but FLEURS IDs repeat (331 unique IDs among 621 Hausa rows; 350 among 647 English rows). The one-pass CSV is complete because its counts match the source, but a restarted or partial run can silently skip unscored recordings that share an ID; fix this before relying on resume (`.agent/T42-report.md:35,46`).
+- The scoring export's own licence remains `to check`; scoring is a measurement, not approval to bundle it (`.agent/T40-report.md:7–19`; `LICENCE-AUDIT.md:76`). The Transformers fallback has not been run (`.agent/T17-report.md:34,41–45`).
+- Compute route: the 19 December decision chose Colab, but on 20 December the owner directed the full-test baseline to run on the owner's PC from local FLEURS shards. It completed there in one CPU-only pass with 6 threads in about 2 hours 4 minutes. The Colab notebook remains unbuilt; the Colab account and free limits remain unconfirmed (`DECISIONS.md`, section 12; `.agent/T42-report.md:5,17`).
+- Owner checklist: phone developer mode — owner reports set, not independently checked; `ANDROID_AVD_HOME` — set in the owner's user environment, and a process using that value lists `saurara`; Hugging Face account/org and free quota — pending or unverified; mock interviews — absent; Colab account and free GPU limits — unconfirmed or unverified; Common Voice account — only if that dataset is selected; gated licence scans — pending; Insights host — pending for Phase 8 (`DECISIONS.md:58–84`; `.agent/T13-phase1-plan.md`, U1–U8; `.agent/T36-report.md:75–81`; `.agent/T39-report.md:32–43`; secretary verified 20 Dec).
 
 ## Android tooling on the owner's PC — 20 December 2026 (morning)
 
 - Installed under `D:\Android\`: Android Studio 2026.2.3.7 unpacked; SDK command-line tools 1.1.17205650, platform-tools 37.0.3, emulator 37.3.10, and SDK licences; settings folder `D:\Android\.android` (`.agent/T29-report.md`; `.agent/T33-report.md:7–14,27–33`). The Android 37.2 Google APIs x86_64 system image is installed at `D:\Android\Sdk\system-images\android-37.2\google_apis\x86_64`, version 8.0.0; T36 reports its size as 8,414.7 MB (`.agent/T36-report.md:35–46`).
 - User environment variables: `ANDROID_HOME=D:\Android\Sdk`, `ANDROID_SDK_ROOT=D:\Android\Sdk`, `ANDROID_USER_HOME=D:\Android\.android`. The old C:-drive copies and downloaded zip files are gone. After image installation, free space was 70.37 GB on C: and 22.54 GB on D: (`.agent/T33-report.md:13–17,25–38`; `.agent/T36-report.md:45–47`).
 - Docker's configured WSL location is `D:\DockerData\DockerDesktopWSL`; its data disk is `D:\DockerData\DockerDesktopWSL\disk\docker_data.vhdx` (9.32 GB). Docker Desktop was not running, so no live test was done (`.agent/T37-report.md`).
-- Not done: no virtual device exists; acceleration (`-accel-check`) was not run; the emulator has never booted; Windows Hypervisor Platform status is unknown (`.agent/T36-report.md:75–81`).
-- Resume from a fresh PowerShell window; set the environment values in that window if needed. Follow the D:-based sequence recorded in `.agent/T29-report.md`, “To resume later,” and `.agent/T33-report.md`, “Resume commands for later.”
-
-  1. Create the virtual device:
-     `& D:\Android\Sdk\cmdline-tools\latest\bin\avdmanager.bat create avd -n saurara -k "system-images;android-37.2;google_apis;x86_64" --device "pixel_6"`
-     Set `hw.ramSize=2048` in its `config.ini` as noted in T29.
-  2. Check acceleration:
-     `& D:\Android\Sdk\emulator\emulator.exe -accel-check`
-  3. Run the headless boot check, then stop it:
-     `& D:\Android\Sdk\emulator\emulator.exe -avd saurara -no-snapshot -no-boot-anim -no-window`
-     `& D:\Android\Sdk\platform-tools\adb.exe wait-for-device`
-     `& D:\Android\Sdk\platform-tools\adb.exe shell getprop sys.boot_completed` (expect `1`)
-     `& D:\Android\Sdk\platform-tools\adb.exe emu kill`
+- AVD `saurara` exists at `D:\Android\.android\avd\saurara.avd` (`pixel_6`, `hw.ramSize=2048`). `-accel-check` reports `WHPX(10.0.22000) is installed and usable`; a headless cold boot reached `sys.boot_completed=1` in 231 seconds and was stopped cleanly, with no emulator process left (`.agent/T39-report.md:3–7,25–40`).
+- Emulator lookup depends on `ANDROID_AVD_HOME=D:\Android\.android\avd`; `ANDROID_USER_HOME` alone was not enough, and without the variable `emulator -list-avds` showed no device (`.agent/T39-report.md:32–43`).
+- On 20 December, the owner approved setting `ANDROID_AVD_HOME=D:\Android\.android\avd` in the user environment; the check reported that a process using this value lists `saurara`. Existing terminals must be reopened to see the setting (`.agent/T39-report.md:32–43`; secretary verified 20 Dec).
+- Not done: warm/snapshot boot, windowed UI, UI interaction, and speed/battery/foreground-service tests. The real phone remains the gate for speed, battery, and foreground-service checks (`.agent/T39-report.md:47–50`; `AGENTS.md`, “Working environment”).
+- A fresh PowerShell window inherits the user setting; reopen existing terminals to see it. AVD creation, acceleration, and cold headless boot setup checks are complete; do not repeat them for setup (`.agent/T39-report.md:32–43`; secretary verified 20 Dec).
 - Use the emulator for UI work; use the real phone for speed, battery, and foreground-service tests (`AGENTS.md`, “Working environment”).
-- Resume references: `.agent/T29-report.md` (“To resume later” and “Moved to D:”); `.agent/T33-report.md` (“Resume commands for later”).
+- Resume references: `.agent/T29-report.md` (“To resume later” and “Moved to D:”); `.agent/T33-report.md` (“Resume commands for later”); `.agent/T39-report.md` (AVD and `ANDROID_AVD_HOME` gotcha).
 
 ## Where the record lives
 
@@ -72,14 +77,19 @@
 
 ## Start of next session
 
-- Read this `STATE.md`, then the dated entries in `DECISIONS.md`; read the in-progress `.agent/T17-report.md`.
-- First, resume T17: pre-fetch the FLEURS `ha_ng`/`en_us` test shards with a resumable download or use Colab, then rerun the smoke; no scores exist yet (`.agent/T17-report.md:1–8,32–42`).
-- Second, create the Android virtual device, then run the acceleration and boot checks; the system image is installed (`.agent/T36-report.md:75–81`).
-- Third, complete the licence check for the exact Whisper-base export before using it for scoring (`.agent/T17-report.md:23,44`; `.agent/T14-model-licence-notes.md`).
+- Read this `STATE.md`, then the dated entries in `DECISIONS.md`; read `.agent/T42-report.md` for the full-test results and resume defect.
+- First, fix the evaluator's resume key: `file_id` is not unique. T42's one-pass CSV is complete, but a restarted or partial run can skip unscored recordings that share an ID; do not rely on resume until the key is fixed (`.agent/T42-report.md:35,46`).
+- Then continue the remaining Phase 1 work: test other model candidates, build the Colab notebook, obtain mock interviews, and complete the licence gates (`.agent/T13-phase1-plan.md`; `DECISIONS.md`, section 12).
+- The exact scoring export's licence must be checked before bundling. Its status is `to check`, and bundling is not approved (`.agent/T40-report.md:7–19`; `LICENCE-AUDIT.md:76`).
+- Continue the owner checklist: phone developer mode is owner-reported, not independently checked; the Hugging Face account/org and free quota are pending or unverified (`.agent/T36-report.md:75–81`; `DECISIONS.md:58–84`).
+- The Colab account is not confirmed, free limits are unverified, and mock interviews are absent (`DECISIONS.md`, section 12; `.agent/T13-phase1-plan.md`, U1–U3).
+- Keep Common Voice account setup conditional on choosing that dataset; gated licence scans remain pending, and an Insights host is needed before Phase 8 (`.agent/T13-phase1-plan.md`, U5–U8; `DECISIONS.md:58–84`).
 
 ## Unproven / limits of this note
 
-- No Android app code or bake-off scores are recorded. The current evaluation covers read speech only; mixed speech and mock interviews are not measured (`evaluation/test-manifest.csv:2–6`).
-- The emulator has never booted and Windows Hypervisor Platform status is unknown. The phone’s developer-mode status is owner-reported, not independently checked (`.agent/T29-report.md:37–45,62–66`; `.agent/T32-report.md:4–16`).
+- No app code exists yet; Phase 0 is documents only (`AGENTS.md:14–15`). The full-test baseline covers read speech only; the multi-model bake-off report remains planned. Mixed speech and mock interviews are not measured, so it supports no interview-accuracy claim (`.agent/T13-phase1-plan.md:66,73`; `evaluation/test-manifest.csv:2–6`; `.agent/T42-report.md:25–28,49`).
+- Confidence is `unavailable` on every full-test row because the export has no per-word probabilities (`.agent/T42-report.md:33,48`).
+- The scoring export's own licence remains `to check`; the score does not approve bundling (`.agent/T40-report.md:7–19`; `LICENCE-AUDIT.md:76`).
+- The AVD cold headless boot is proven; warm/snapshot boot, windowed UI, and UI interaction are not. Speed, battery, and foreground-service behaviour remain untested, and phone developer-mode status is owner-reported (`.agent/T39-report.md:47–50`; `.agent/T32-report.md:4–16`).
 - The Hugging Face account/org and free quota remain unconfirmed; the Colab account is not confirmed created, and free Colab GPU limits are unverified (`DECISIONS.md`, section 12; `.agent/T13-phase1-plan.md`, U1 and U3).
 - Schema `check_schema` passed, but synthetic exports and runtime validation cases remain untested (`.agent/T13-report.md:33`).

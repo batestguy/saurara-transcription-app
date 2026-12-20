@@ -26,8 +26,12 @@ scaffolding when a phase needs it.
 - **One phase at a time.** Stop at each phase's "Hoped achievement" and report before starting the
   next. Do not scaffold future phases early.
 - **Out of scope for the first release** (do not build even if they look natural): read-back to
-  speaker, Hausa TTS, DeepSeek layer, training uploads, upload consent, redaction, relay. Only a
-  minimal per-recording consent screen (Hausa + English) stays in the app.
+  speaker, Hausa TTS, DeepSeek layer, redaction, and relay. In scope is a consent-gated retraining
+  contribution: after transcription, correction, and export, the app links to a free online upload
+  service run by the owner; only after NGO consent may the service receive the voice recording and
+  corrected transcript for future training. The service, not the app, handles uploads; the app must
+  not store service secrets. Do not activate uploads until Phase 11 safeguards are designed and
+  reviewed. Keep the minimal per-recording consent screen (Hausa + English).
 - **Licence gate.** Allowed: MIT, Apache 2.0, BSD, CC0, CC-BY. CC-BY-SA only with a share-alike
   note in the model card and licence audit. Refuse non-commercial, research-only, or custom
   user-cap licences. Check and date every model, dataset and library **before** adding it; record
@@ -104,7 +108,8 @@ scaffolding when a phase needs it.
   instanceId first). `PATCH` only updates `reviewState`. No submission-comment endpoint was
   verified; a free ODK Central tier was not verified (docs promote paid ODK Cloud) — confirm before
   Phase 9.
-- NDPA 2023 Part VIII governs any out-of-Nigeria data storage (optional Phase 11 only).
+- NDPA 2023 Part VIII governs any out-of-Nigeria data storage; resolve this before the Phase 11
+  upload path goes live.
 
 ## Working environment
 

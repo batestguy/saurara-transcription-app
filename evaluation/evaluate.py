@@ -273,8 +273,69 @@ def sherpa_backend_for_language(lang_code: str, model_dir: str | None,
 
 
 # ------------------------------------------------------------------ scoring
-def iter_condition_examples(dataset_id: str, config: str, split: str):
-    """Stream test-split rows {file_id, reference, samples, sr} (datasets)."""
+def iter_condition_examples(dataset_id: str, config: str, split: str,
+                            local_parquet_dir: str | Path | None = None):
+    """Stream test-split rows {file_id, reference, samples, sr} (datasets).
+
+    With local_parquet_dir, read <dir>/<config>/<split>/*.parquet locally
+    (no network; T38) instead of streaming from the hub (default).
+    """
+    if local_parquet_dir:
+        # Local parquet stores audio as WAV bytes {bytes, path}; datasets'
+        # own audio decoding needs torchcodec (not installed, T38), so
+        # decode the WAV bytes directly with numpy (float WAV in FLEURS).
+        files = sorted((Path(local_parquet_dir) / config / split).glob("*.parquet"))
+        if not files:
+            raise FileNotFoundError(
+                f"no local parquet files under {Path(local_parquet_dir) / config / split}")
+        import struct
+        import numpy as np
+        import pyarrow.parquet as pq
+        for f in files:
+            for batch in pq.ParquetFile(f).iter_batches(batch_size=8):
+                for ex in batch.to_pylist():
+                    audio = ex.get("audio") or {}
+                    raw = audio.get("bytes") if isinstance(audio, dict) else None
+                    if raw is None:
+                        raise RuntimeError(f"no audio bytes for id={ex.get('id')}")
+                    # Minimal RIFF parse: FLEURS WAVs are IEEE-float (format 3,
+                    # 16 kHz mono), which stdlib wave rejects.
+                    if raw[:4] != b"RIFF" or raw[8:12] != b"WAVE":
+                        raise RuntimeError(f"audio bytes are not WAV for id={ex.get('id')}")
+                    fmt = data = None
+                    off = 12
+                    while off + 8 <= len(raw) and (fmt is None or data is None):
+                        cid, csize = raw[off:off + 4], struct.unpack("<I", raw[off + 4:off + 8])[0]
+                        body = raw[off + 8:off + 8 + csize]
+                        if cid == b"fmt ":
+                            fmt = struct.unpack("<HHIIHH", body[:16])
+                        elif cid == b"data":
+                            data = body
+                        off += 8 + csize + (csize % 2)
+                    if fmt is None or data is None:
+                        raise RuntimeError(f"no fmt/data chunk for id={ex.get('id')}")
+                    wfmt, ch, sr, _byterate, _block, bits = fmt
+                    if wfmt == 3 and bits == 32:
+                        arr = np.frombuffer(data, dtype="<f4").astype(np.float32)
+                    elif wfmt == 3 and bits == 64:
+                        arr = np.frombuffer(data, dtype="<f8").astype(np.float32)
+                    elif wfmt == 1 and bits == 16:
+                        arr = np.frombuffer(data, dtype="<i2").astype(np.float32) / 32768.0
+                    elif wfmt == 1 and bits == 32:
+                        arr = np.frombuffer(data, dtype="<i4").astype(np.float32) / 2147483648.0
+                    elif wfmt == 1 and bits == 8:
+                        arr = (np.frombuffer(data, dtype=np.uint8).astype(np.float32) - 128.0) / 128.0
+                    else:
+                        raise RuntimeError(f"unsupported WAV format {wfmt} bits {bits}")
+                    if ch > 1:
+                        arr = arr.reshape(-1, ch).mean(axis=1)
+                    yield {
+                        "file_id": str(ex.get("id") or ex.get("path") or ""),
+                        "reference": ex.get("transcription") or ex.get("raw_transcription") or "",
+                        "samples": arr,
+                        "sampling_rate": int(sr),
+                    }
+        return
     from datasets import load_dataset
     ds = load_dataset(dataset_id, config, split=split, streaming=True)
     for ex in ds:
@@ -290,7 +351,8 @@ def iter_condition_examples(dataset_id: str, config: str, split: str):
 
 def evaluate(manifest_path: Path, out_csv: Path, backend_name: str = "sherpa",
              model_dir: str | None = None, limit_per_condition: int | None = None,
-             overwrite: bool = False, num_threads: int = 4) -> dict:
+             overwrite: bool = False, num_threads: int = 4,
+             local_parquet_dir: str | Path | None = None) -> dict:
     included, skipped = read_manifest(manifest_path)
     for r in skipped:
         print(f"SKIP manifest row use_in_phase1={r.get('use_in_phase1')} "
@@ -328,7 +390,8 @@ def evaluate(manifest_path: Path, out_csv: Path, backend_name: str = "sherpa",
             lang = LANG_CODE.get(condition, "")
             backend = backend_for(condition, lang)
             for n_this, ex in enumerate(iter_condition_examples(
-                    row["dataset_id"], row["configuration"], row["split_name"])):
+                    row["dataset_id"], row["configuration"], row["split_name"],
+                    local_parquet_dir=local_parquet_dir)):
                 if limit_per_condition is not None and n_this >= limit_per_condition:
                     break
                 fid = ex["file_id"] or f"{row['configuration']}-{n_this}"
@@ -427,6 +490,9 @@ def main(argv=None) -> None:
     p.add_argument("--num-threads", type=int, default=4)
     p.add_argument("--overwrite", action="store_true",
                    help="restart the run instead of resuming")
+    p.add_argument("--local-parquet-dir", default=None,
+                   help="local dir with <config>/<split>/*.parquet (no network "
+                        "fetch); default streams from the hub")
     p.add_argument("--self-test", action="store_true",
                    help="pure-Python scoring tests on made-up strings; exit")
     args = p.parse_args(argv)
@@ -443,7 +509,8 @@ def main(argv=None) -> None:
     evaluate(manifest, results_dir / f"{args.run_name}-per-file.csv",
              backend_name=args.backend, model_dir=args.model_dir,
              limit_per_condition=args.limit_per_condition,
-             overwrite=args.overwrite, num_threads=args.num_threads)
+             overwrite=args.overwrite, num_threads=args.num_threads,
+             local_parquet_dir=args.local_parquet_dir)
 
 
 if __name__ == "__main__":

@@ -97,13 +97,15 @@ This document records the Phase 0 decisions. Items that need confirmation or fur
 
 ## 9. First-release exclusions
 
-**Decision:** Exclude read-back to the speaker, Hausa text-to-speech, the DeepSeek layer, training uploads, upload consent, redaction, and relay from the first release. Keep a minimal consent screen for each recording in Hausa and English.
+**Decision:** Exclude read-back to the speaker, Hausa text-to-speech, the DeepSeek layer, redaction, and relay from the first release. Keep a minimal consent screen for each recording in Hausa and English. The first-release workflow includes an NGO-consented link to a free online upload service run by the owner, for the voice recording and corrected transcript to be used in future training. The service, not Saurara, handles uploads; do not activate the upload path until its safeguards are designed and reviewed.
 
-**Why:** These are the first-release boundaries set in the spec; the per-recording consent screen is the stated exception.
+Amended 20 December 2026 — see section 13.
 
-**Status:** decided.
+**Why:** The remaining exclusions set the first-release boundaries. The owner has separately put the consent-gated retraining contribution in scope, subject to the safeguards in section 13.
 
-**Sources:** `Saurara.txt` (“Products and scope”, “Cross-cutting rules”); `AGENTS.md` (“Out of scope for the first release”).
+**Status:** The exclusions and contribution direction are decided; the upload safeguards remain open.
+
+**Sources:** `Saurara.txt` (“Products and scope”, “Target architecture”, “Phase 11”, “Cross-cutting rules”); `AGENTS.md` (“Out of scope for the first release”); owner instruction (20 December 2026, section 13 below).
 
 ## 10. Open risks carried into later phases
 
@@ -146,6 +148,18 @@ This document records the Phase 0 decisions. Items that need confirmation or fur
 **Status:** The route is an owner choice; creation of the Colab account is not yet confirmed. Free Colab GPU availability, memory, and time limits remain unverified. No paid service is authorized without explicit owner approval. This choice unblocks T18, the Colab notebook. T17 stays as built and notebook-friendly; its smoke test remains in progress, and no baseline score is reported.
 
 **Sources:** Owner choice stated in the 19 December 2026 working session; secretary's machine probe (19 December 2026); `.agent/T13-phase1-plan.md` (U3, T18, free-tier limits); `.agent/T17-report.md` (script status and no baseline score); `evaluation/requirements.txt` (Colab dependency note); section 8 above (cost rule).
+
+**20 December 2026 addendum:** The status above reflects the position on 19 December. On 20 December, at the owner's direction, the full-test baseline was run on the owner's PC from local FLEURS shards and completed in one uninterrupted CPU-only pass with 6 threads (08:27:04–10:30:43, about 2 hours 4 minutes). The Colab notebook remains unbuilt, and the Colab account remains unconfirmed. This updates the earlier no-baseline status but does not erase the 19 December Colab choice (`.agent/T42-report.md:5,17`).
+
+## 13. Consent-gated retraining contribution decided 20 December 2026
+
+**Decision:** On 20 December 2026, the owner decided that Saurara's workflow includes a consent-gated retraining contribution. After transcription, correction, and export, Saurara links by hyperlink to a free online service run by the owner. Only with NGO consent may that service receive the voice recording and corrected transcript for future training. The service, not Saurara, handles uploads; the app must not store service secrets.
+
+**Why:** The contribution path makes corrected material available for future model training while keeping upload handling on the owner's service, not in Saurara.
+
+**Status:** Decided (direction); safeguards open. The service setup, consent recording and separate model-improvement consent, storage location (including NDPA Part VIII review if outside Nigeria), redaction, audio silencing, NGO admin approval, withdrawal and deletion, service-side credential handling, and legal review are not yet designed or verified. These requirements must be designed and reviewed before the upload path goes live.
+
+**Sources:** `Saurara.txt` (“Products and scope”, “Target architecture”, “Phase 11”, “Cross-cutting rules”); `AGENTS.md` (“Out of scope for the first release”, “Verified facts to build on”); owner instruction (20 December 2026).
 
 ## Status of Phase 0 items
 
