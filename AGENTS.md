@@ -11,11 +11,17 @@ This public repo will hold both products in one place, **two folders, one contra
   the prose contract. **The contract is the only link between the two products.** Insights builds
   on what the app exports; change the contract on both sides together.
 
-No code exists yet. Phase 0 is documents only. Do not invent build/test commands — create the
-scaffolding when a phase needs it.
+Current stage (20 Dec 2026): Phase 0 documents are done; on owner direction a **whole-loop
+prototype** is being built under `app/` (probe gates P1–P5, then build steps B1–B6 —
+`.agent/T50-usable-prototype-plan.md`). `insights/` does not exist yet. Do not invent other
+build/test commands — create the scaffolding when a phase needs it.
 
 ## Read first
 
+- `STATE.md` — the single state note: what passed, what is partial, what awaits owner input.
+  Read it before any work; update it when state changes.
+- `DECISIONS.md` (decisions, incl. §13 retraining scope, §14 prototype direction) and
+  `LICENCE-AUDIT.md` (per-item licence status; "to check" items are not cleared).
 - `Saurara.txt` — the phased spec (source of truth for scope, deliverables, phase order and the
   "Cross-cutting rules" near the end), cleaned 17 Dec 2026 to the one-repo, three-folder shape.
 - `.agent/` — per-ticket scratch. `*-brief.md` and `*-progress.md` are gitignored. Ignore stale
@@ -117,10 +123,31 @@ scaffolding when a phase needs it.
   and the real phone for the Phase 1/3 speed/battery/foreground gates.
 - Create the free Hugging Face account/org in Phase 0 (private model storage; free org quota still
   unverified). Set up ODK Central at Phase 9 once its account option is settled.
-- No package manifest, lockfile or tests exist yet. When `app/` is scaffolded, pin Node 24+ and
-  record the exact commands in this file.
+## Layout and commands (as built)
+
+- `app/` — Capacitor 9.2.0 shell, appId `ng.saurara.prototype`. Web UI in `app/www/`; native code
+  in `app/android/app/src/main/java/ng/saurara/prototype/` (`SherpaTranscribePlugin.kt` is the
+  plugin bridging JS to sherpa-onnx ASR and the hand-written ONNX Runtime Marian translator).
+  Engine and runtime pins: `app/SHERPA-PIN.md`, `app/TRANSLATION-PIN.md`. The full build →
+  emulator → logcat check sequence is in `app/README.md` — follow it exactly.
+- Toolchain gotchas (Windows PowerShell): plain `npm` on PATH is a silent stub — use
+  `& "$env:ProgramFiles\nodejs\npm.cmd"` / `npx.cmd` (Node v24.15.0). Gradle needs
+  `$env:JAVA_HOME="D:\Android\android-studio\jbr"` (PATH JDK 17 is too old for AGP 9.4). Do not
+  apply the `org.jetbrains.kotlin.android` plugin (AGP has built-in Kotlin). Build:
+  `npx cap sync android` in `app/`, then `.\gradlew.bat assembleDebug` in `app/android/`.
+- Local-only, gitignored, must be restored on a fresh clone: the sherpa-onnx AAR in
+  `android/app/libs/`, model files under `android/app/src/main/assets/model/`, sample audio.
+  Probes report counts only (`recognizerCreated`, `sampleChars`) — never log transcript text.
+- `app/tools/translation-export/` — scripts that exported opus-mt-ha-en to ONNX (contain
+  machine-specific temp paths).
+- `evaluation/evaluate.py` — resumable WER/CER scorer on FLEURS test splits from
+  `evaluation/test-manifest.csv`; results to `evaluation/results/<run-name>-per-file.csv`.
+  Quick check: `python evaluation/evaluate.py --self-test` (stdlib only). Full runs use the
+  pinned py3.12 venv outside the repo (`evaluation/requirements.txt`; venv and model cache under
+  `%TEMP%\opencode\saurara-eval\`). Options: `--backend`, `--model-dir`, `--run-name`,
+  `--limit-per-condition`, `--local-parquet-dir`, `--overwrite`.
+- No unit test suite exists for the app; verification is the emulator probe in `app/README.md`.
 
 ## Next step
 
-Phase 0 only: write the contract docs + JSON Schemas in `shared/`, a decisions document, starter
-licence audit, and README. No app code.
+See `STATE.md` "Current state" — it is kept current; this file is not a progress log.
