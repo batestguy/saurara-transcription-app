@@ -1,6 +1,7 @@
 """Step 2 of the agent spike: desktop opus-mt-ha-en draft translation of each ASR
-hypothesis (what the phone translator is trying to produce), as the baseline the
-DeepSeek translate-fix helper must beat.
+Hausa hypothesis (what the phone translator is trying to produce): the draft the
+DeepSeek translator receives as a hint, and the baseline it must beat. English rows
+get no draft (opus_mt_en left empty).
 
 Runs in a venv with torch (CPU), transformers and sentencepiece, e.g. the P3
 export venv (app/TRANSLATION-PIN.md toolchain):
@@ -11,7 +12,8 @@ Model: Helsinki-NLP/opus-mt-ha-en @ 71a171f838d1d6b618a55a31f8ed5c33ecbc47bc
 phone's greedy loop. If --model-dir is omitted the pinned revision is fetched.
 
 Input:  evaluation/agent-spike/results/selection.csv
-Output: evaluation/agent-spike/results/selection-with-opus.csv (adds opus_mt_en)
+Output: evaluation/agent-spike/results/selection-with-opus.csv (adds opus_mt_en,
+        opus_mt_model_id; both empty on English rows)
 Prints counts only.
 """
 from __future__ import annotations
@@ -45,7 +47,10 @@ def main(argv=None) -> None:
     with IN.open(encoding="utf-8", newline="") as f:
         rows = list(csv.DictReader(f))
     for r in rows:
-        batch = tok([r["hypothesis_ha"]], return_tensors="pt", truncation=True)
+        if r["language"] != "ha":
+            r["opus_mt_en"], r["opus_mt_model_id"] = "", ""
+            continue
+        batch = tok([r["hypothesis_src"]], return_tensors="pt", truncation=True)
         with torch.no_grad():
             out = model.generate(**batch, num_beams=1, do_sample=False,
                                  max_new_tokens=args.max_new_tokens)
@@ -56,8 +61,9 @@ def main(argv=None) -> None:
         w = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
         w.writeheader()
         w.writerows(rows)
-    empty = sum(1 for r in rows if not r["opus_mt_en"].strip())
-    print(f"rows={len(rows)} empty_translations={empty} -> {OUT.name}")
+    ha = [r for r in rows if r["language"] == "ha"]
+    empty = sum(1 for r in ha if not r["opus_mt_en"].strip())
+    print(f"rows={len(rows)} hausa_translated={len(ha)} empty_translations={empty} -> {OUT.name}")
 
 
 if __name__ == "__main__":
