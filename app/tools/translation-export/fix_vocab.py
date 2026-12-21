@@ -2,7 +2,7 @@ import json, os
 import sentencepiece as spm
 from sentencepiece import sentencepiece_model_pb2
 
-SCRATCH = r"C:\Users\TOSHIBA\AppData\Local\Temp\opencode\T57"
+SCRATCH = r"D:\SauraraTransciptionApp\.local\T57"  # moved from %TEMP% on C:, 21 Dec 2026
 SRC = os.path.join(SCRATCH, "model-src")
 ASSETS = r"D:\SauraraTransciptionApp\app\android\app\src\main\assets\translation"
 

@@ -147,9 +147,14 @@ build/test commands — create the scaffolding when a phase needs it.
 - `evaluation/evaluate.py` — resumable WER/CER scorer on FLEURS test splits from
   `evaluation/test-manifest.csv`; results to `evaluation/results/<run-name>-per-file.csv`.
   Quick check: `python evaluation/evaluate.py --self-test` (stdlib only). Full runs use the
-  pinned py3.12 venv outside the repo (`evaluation/requirements.txt`; venv and model cache under
-  `%TEMP%\opencode\saurara-eval\`). Options: `--backend`, `--model-dir`, `--run-name`,
+  pinned py3.12 venv (`evaluation/requirements.txt`) under the gitignored `.local/saurara-eval/`
+  (venv, FLEURS shards, models, HF and pip caches; moved from `%TEMP%` to D: on 21 Dec 2026).
+  Options: `--backend`, `--model-dir`, `--run-name`,
   `--limit-per-condition`, `--local-parquet-dir`, `--overwrite`.
+- **Where things live (owner, 21 Dec 2026):** everything for this project stays on D: inside the
+  workspace — local-only data, models, caches and venvs under `.local/` (gitignored), never in
+  `%TEMP%` on C:. **Heavy tests (full evaluation runs, anything GPU-bound) run on Google Colab GPU**,
+  not on this PC, so the computer is not slowed; only self-tests, dry runs and small checks run here.
 - No unit test suite exists for the app; verification is the emulator probe in `app/README.md`.
 
 ## Next step

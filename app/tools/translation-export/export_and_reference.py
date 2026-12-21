@@ -3,7 +3,7 @@ dynamic-int8 quantize, Python reference translation, dump SPM vocab tables,
 inspect ONNX IO. All outputs under T57 scratch + app assets."""
 import json, os, shutil, hashlib
 
-SCRATCH = r"C:\Users\TOSHIBA\AppData\Local\Temp\opencode\T57"
+SCRATCH = r"D:\SauraraTransciptionApp\.local\T57"  # moved from %TEMP% on C:, 21 Dec 2026
 SRC_DIR = os.path.join(SCRATCH, "model-src")
 EXPORT_FP32 = os.path.join(SCRATCH, "onnx-fp32")
 ASSETS = r"D:\SauraraTransciptionApp\app\android\app\src\main\assets\translation"

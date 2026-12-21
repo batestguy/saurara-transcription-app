@@ -24,13 +24,13 @@ Three steps, three pinned environments (each step needs different libraries):
 
 ```powershell
 # 1. pick rows + English references (pinned eval venv: pandas, pyarrow)
-& "$env:TEMP\opencode\saurara-eval\venv\Scripts\python.exe" evaluation/agent-spike/prepare.py `
-    --fleurs-dir "$env:TEMP\opencode\saurara-eval\fleurs" --n 30
+& ".local\saurara-eval\venv\Scripts\python.exe" evaluation/agent-spike/prepare.py `
+    --fleurs-dir ".local\saurara-eval\fleurs" --n 30
 # 2. opus-mt draft translations (P3 export venv: torch, transformers, sentencepiece)
-& "$env:TEMP\opencode\T57\venv\Scripts\python.exe" evaluation/agent-spike/opus_mt_baseline.py `
-    --model-dir "$env:TEMP\opencode\T57\model-src"
+& ".local\T57\venv\Scripts\python.exe" evaluation/agent-spike/opus_mt_baseline.py `
+    --model-dir ".local\T57\model-src"
 # 3. helpers + scoring (spike venv: requirements.txt in this folder)
-$py = "$env:TEMP\opencode\saurara-agent-spike\venv\Scripts\python.exe"
+$py = ".local\saurara-agent-spike\venv\Scripts\python.exe"
 & $py evaluation/agent-spike/spike.py --self-test
 & $py evaluation/agent-spike/spike.py --dry-run --run-name dry     # offline fake model, $0
 $env:DEEPSEEK_API_KEY = "..."                                       # never commit; never in a file
