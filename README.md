@@ -1,6 +1,6 @@
 # Saurara and Saurara Insights
 
-One public repository plans two products and one shared contract. Saurara is planned as an offline Android app for recording or importing long Hausa/English interviews and producing verbatim transcripts. Saurara Insights is planned as a static, offline analytics app that reads Saurara exports and produces a one-page Transcript Analytics Brief.
+One public repository plans two products and one shared contract. Saurara is an Android app for recording or importing long Hausa/English interviews: the phone makes the original transcript, and a DeepSeek-powered helper team on an owner-run server delivers a polished, editable final copy in English, downloadable as a `.txt` file. Saurara Insights is planned as a static, offline analytics app that reads Saurara exports and produces a one-page Transcript Analytics Brief.
 
 ## Project status and repository contents
 
@@ -35,6 +35,6 @@ The planned phone app writes the transcript export; Saurara Insights reads it. T
 
 **Licence.** The repository is under [Apache 2.0](LICENSE). No audio, real transcripts containing personal data, model weights, secrets, or keystores may be committed; see [`AGENTS.md`](AGENTS.md).
 
-**Privacy.** The planned products are offline by default, with no telemetry and no secrets in the app; Insights makes no run-time network calls.
+**Privacy.** No telemetry and no secrets in the app. Saurara sends transcript text (never audio) to the owner-run helper server and DeepSeek's servers for processing, as its consent screen states; recordings leave the phone only in a consented training upload. Insights makes no run-time network calls.
 
-**Cost.** Owner requirement: keep the target at $0/month. Do not add a paid dependency or metered API without explicit owner approval.
+**Cost.** Metered DeepSeek use is approved by the owner under a spending cap set on the helper server ([`DECISIONS.md`](DECISIONS.md) section 15). Any other paid dependency still needs explicit owner approval.

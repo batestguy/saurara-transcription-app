@@ -2,9 +2,11 @@
 
 This public repo will hold both products in one place, **two folders, one contract**:
 
-- `app/` — **Saurara**: offline Android transcription app (Capacitor 9, plain HTML/JS screens,
-  native sherpa-onnx plugin, foreground service, transcript editor with edit log, tidy +
-  Opus-MT English translation, NGO exports, ODK bridge).
+- `app/` — **Saurara**: Android transcription app (Capacitor 9, plain HTML/JS screens,
+  native sherpa-onnx plugin, foreground service, transcript editor with edit log). The phone makes
+  the locked original transcript; a **DeepSeek helper team** (LangGraph, on an owner-run server)
+  produces the polished final English copy; main deliverable is a `.txt` download; NGO exports,
+  ODK bridge, consented training upload.
 - `insights/` — **Saurara Insights**: static, offline, no-network analytics PWA reading Saurara's
   export contract and rendering a one-page Transcript Analytics Brief.
 - `shared/` — the versioned transcript-export and edit-log contracts (JSON Schema 2020-12) and
@@ -31,13 +33,13 @@ build/test commands — create the scaffolding when a phase needs it.
 
 - **One phase at a time.** Stop at each phase's "Hoped achievement" and report before starting the
   next. Do not scaffold future phases early.
-- **Out of scope for the first release** (do not build even if they look natural): read-back to
-  speaker, Hausa TTS, DeepSeek layer, redaction, and relay. In scope is a consent-gated retraining
-  contribution: after transcription, correction, and export, the app links to a free online upload
-  service run by the owner; only after NGO consent may the service receive the voice recording and
-  corrected transcript for future training. The service, not the app, handles uploads; the app must
-  not store service secrets. Do not activate uploads until Phase 11 safeguards are designed and
-  reviewed. Keep the minimal per-recording consent screen (Hausa + English).
+- **Out of scope for the first release**: read-back to speaker and Hausa TTS. **In scope since
+  21 Dec 2026** (`DECISIONS.md` §15, plan `.agent/T60-ai-helper-plan.md`): the DeepSeek helper
+  team (clean-up, mistake finder, speaker-label suggestions, translator, polisher, checker,
+  training prep) on an owner-run server that holds the key and a spending cap; name removal before
+  training upload; consented upload of recording + corrected text via that server. The consent
+  screen (Hausa + English) says transcript text is sent to DeepSeek's servers. Audio is never sent
+  to DeepSeek. No separate legal review in the prototype (owner decision) — do not re-raise it.
 - **Licence gate.** Allowed: MIT, Apache 2.0, BSD, CC0, CC-BY. CC-BY-SA only with a share-alike
   note in the model card and licence audit. Refuse non-commercial, research-only, or custom
   user-cap licences. Check and date every model, dataset and library **before** adding it; record
@@ -45,9 +47,11 @@ build/test commands — create the scaffolding when a phase needs it.
 - **Public repo, never commit**: audio, real transcripts with personal data, model weights,
   tokens/API keys, keystores, no personal names in committed transcripts. Fixtures are synthetic or
   consented mock data only.
-- **Privacy/offline invariants**: no secrets in the app, no telemetry in either product, no network
-  calls in Insights at runtime, transcript text never logged. Online features fail gracefully and
-  queue.
+- **Privacy invariants**: no secrets or keys in the app, no telemetry in either product (force
+  LangSmith tracing off), no network calls in Insights at runtime, transcript text never logged
+  (server included). Every helper change is recorded as machine-made in the edit log with helper
+  model id + prompt version. Recording and on-phone transcription work without signal; the helper
+  step queues.
 - **Data discipline**: keep test and training data separate; never train on a test file; mock
   interviews are the held-out real-world test set. Every transcript stores the model version that
   made it.
@@ -114,8 +118,8 @@ build/test commands — create the scaffolding when a phase needs it.
   instanceId first). `PATCH` only updates `reviewState`. No submission-comment endpoint was
   verified; a free ODK Central tier was not verified (docs promote paid ODK Cloud) — confirm before
   Phase 9.
-- NDPA 2023 Part VIII governs any out-of-Nigeria data storage; resolve this before the Phase 11
-  upload path goes live.
+- Data sent abroad: owner decision 21 Dec 2026 — no separate legal review in the prototype; the
+  consent screen states that text goes to DeepSeek's servers (`DECISIONS.md` §15).
 
 ## Working environment
 

@@ -6,7 +6,7 @@ One public repository, two products, one contract. The products stay distinct; t
 
 ### `app/` — Saurara
 
-An offline Android app for recording or importing long Hausa/English interviews, producing verbatim transcripts with speaker labels, correcting and tidying text, translating to English, and exporting NGO formats and ODK data. After transcription, correction, and export, and only with NGO consent, Saurara links to a free online service run by the owner where the recording and corrected transcript can be uploaded for future training. The service, not Saurara, handles uploads; the path must not go live until its Phase 11 safeguards are designed.
+An Android app for recording or importing long Hausa/English interviews. The user picks the spoken language, the phone produces a locked original transcript, and a DeepSeek-powered helper team on an owner-run server cleans it, finds likely mistakes, suggests speaker labels, translates Hausa to English, polishes and checks it, giving an editable final copy in English. The main deliverable is the final copy downloaded as a `.txt` file; NGO formats and ODK data follow. After transcription, correction, and export, and only with NGO consent, Saurara links to a free online service run by the owner where the recording and corrected transcript can be uploaded for future training. The service, not Saurara, handles uploads; the path must not go live until its Phase 11 safeguards are designed.
 
 ### `insights/` — Saurara Insights
 
@@ -16,7 +16,7 @@ A static, offline analytics app. It reads Saurara exports and creates a one-page
 
 Versioned transcript-export and edit-log contracts, each documented in prose and JSON Schema 2020-12. Saurara writes these exports; Insights reads them.
 
-The first release excludes read-back to the speaker, Hausa TTS, the DeepSeek layer, redaction, and a relay. A minimal per-recording consent screen in Hausa and English stays in Saurara. The app workflow also includes a separate, NGO-consented retraining contribution: after transcription, correction, and export, Saurara links to the owner's free online service for uploading the recording and corrected transcript for future training. Saurara does not host uploads; the upload path must wait for the Phase 11 safeguards. The edit log stays local and can be exported as JSON for Insights.
+The first release excludes read-back to the speaker and Hausa TTS. The DeepSeek helper team, the owner-run helper server, and name removal before training upload are in the first release (owner decision 21 December 2026, `DECISIONS.md` section 15). A minimal per-recording consent screen in Hausa and English stays in Saurara. The app workflow also includes a separate, NGO-consented retraining contribution: after transcription, correction, and export, Saurara links to the owner's free online service for uploading the recording and corrected transcript for future training. Saurara does not host uploads; the upload path must wait for the Phase 11 safeguards. The edit log stays local and can be exported as JSON for Insights.
 
 ## Target architecture
 
@@ -30,7 +30,9 @@ The first release excludes read-back to the speaker, Hausa TTS, the DeepSeek lay
 - Exporter for DOCX, PDF, NVivo TSV, MAXQDA, ATLAS.ti via SRT/VTT, direct SRT/VTT, and the shared transcript contract.
 - After transcript correction and export, open a hyperlink to a free online upload service run by the owner; only after NGO consent may the service receive the voice recording and corrected transcript for future training. Saurara does not host uploads or store service secrets. Keep the upload path inactive until Phase 11 safeguards are designed.
 - ODK bridge that accepts an audio intent from ODK Collect and returns transcript text and status; document the path for long-running jobs.
-- No secrets or telemetry; offline by default.
+- Helper server (owner-run, LangGraph + DeepSeek API): clean-up, mistake finder, speaker-label suggestions, translator, polisher, checker, and training prep. Holds the key, enforces a spending cap, never logs transcript text. The app sends transcript text only, never audio, except a consented training upload.
+- Plain-text (`.txt`) export of the final English copy as the main deliverable.
+- No secrets in the app; no telemetry. Transcription on the phone works without signal; the helper step queues until signal returns.
 
 ### Saurara Insights
 
@@ -318,9 +320,9 @@ Work in phase order and stop at each phase’s “Done when” point before star
 - For the minimal path, which patterns matter in a local analysis of JSON edit logs: edit density, common corrections, or low-confidence regions?
 - Owner decision: after transcription, correction, and export, Saurara links to the owner's free online service. Only with NGO consent may the service receive the voice recording and corrected transcript for future training. How should the app show and record this consent? The app must not host uploads or store service secrets.
 - Before the upload path goes live, how will separate model-improvement consent, storage location, redaction of names/phone numbers/places/identifiers, audio silencing by word timestamps, NGO admin approval, withdrawal, and deletion work?
-- Any storage outside Nigeria is subject to Part VIII of the Nigeria Data Protection Act 2023. What legal review is needed before proceeding?
+- Owner decision 21 December 2026: no separate legal review is part of the prototype; consent screens state where text and recordings are sent.
 - What hosting and operating arrangement will keep the service free for NGOs without incurring an unapproved cost?
-- How will the owner-run service handle any model-hosting credentials without placing secrets in Saurara? Whether a separate relay is needed remains open; a relay remains outside the first release.
+- How will the owner-run service handle any model-hosting credentials without placing secrets in Saurara? The owner-run helper server (section 15 of `DECISIONS.md`) holds the credentials and also receives training uploads.
 - If monthly retraining is used, should updates ship merged models or adapters, based on what the phone runtime can use?
 - Does a future model beat the current model on the real-world holdout and read-speech tests without regressing on English?
 
@@ -330,9 +332,8 @@ Work in phase order and stop at each phase’s “Done when” point before star
 
 **Deliverables — consent-gated contribution path**
 - Hyperlink from Saurara to the owner's free online service, with NGO consent required before the voice recording and corrected transcript can be uploaded for future training; Saurara does not host uploads or store service secrets.
-- Separate consent choices for transcription, model improvement, and storage outside Nigeria; documented storage location and any NDPA Part VIII review; redaction and audio-silencing review; NGO admin approval; withdrawal and deletion.
-- Service-side credential handling that keeps secrets out of the app; do not add a relay to the first release.
-- Privacy documents reviewed by a Nigerian data protection professional.
+- Separate consent choices for transcription (text sent to DeepSeek for processing) and model improvement; documented storage location; name removal by the training-prep helper, with audio silencing reviewed later; NGO admin approval; withdrawal and deletion.
+- Service-side credential handling on the owner-run helper server that keeps secrets out of the app.
 - One retraining cycle that passes or fails the agreed gate correctly.
 - Do not activate the upload path until the consent, privacy, storage, security, deletion, and legal safeguards are designed and reviewed.
 
@@ -355,7 +356,7 @@ Work in phase order and stop at each phase’s “Done when” point before star
 - Insights hosted statically and the single repository released with a tag.
 - Sample brief and sample export with no personal data.
 - Links between the product documentation and the shared contract.
-- Release note stating what is included and deferred: the consent-gated contribution path is in scope, but it cannot go live until the Phase 11 safeguards are in place; read-back, Hausa TTS, DeepSeek, redaction, relay, and any Phase 11 safeguards not yet built remain deferred.
+- Release note stating what is included and deferred: the consent-gated contribution path is in scope, but it cannot go live until the Phase 11 safeguards are in place; read-back, Hausa TTS, and any Phase 11 safeguards not yet built remain deferred. The DeepSeek helper team and owner-run server ship in the first release.
 
 **Done when (Hoped achievement):** The single public repository is documented, licence-checked, and tagged; the sample Saurara export renders in Insights; and deferred features are clearly stated.
 
@@ -365,10 +366,10 @@ Work in phase order and stop at each phase’s “Done when” point before star
 - Keep one public repository with two products and one shared contract. The contract is their only coupling; every contract change updates `app/` and `insights/` together.
 - Never commit audio, real transcripts with personal data, model weights, tokens/API keys, keystores, or personal names in transcripts. Use synthetic or consented mock fixtures only.
 - Check and date each model, dataset, and library before adding it. Allowed licences: MIT, Apache 2.0, BSD, CC0, and CC-BY. CC-BY-SA needs a share-alike note in the model card and audit. Refuse non-commercial, research-only, or custom user-cap licences.
-- Keep secrets out of the app; use no telemetry in either product; make no runtime network calls from Insights; never log transcript text. Core app and Insights workflows must work offline. Network-dependent work must fail gracefully and queue or retry.
+- Keep secrets out of the app; use no telemetry in either product; make no runtime network calls from Insights; never log transcript text. Insights works offline. In the app, recording and on-phone transcription work without signal; the helper step and uploads need a network and must fail gracefully and queue or retry. Transcript text goes only to the owner-run helper server and DeepSeek, as the consent screen states.
 - Keep test and training data separate. Never train on a test file; reserve mock interviews as the real-world holdout. Store the model version on every transcript.
 - Degrade, do not guess: missing language tags or speaker roles must appear as limitations in exports and briefs.
 - Keep Insights descriptive. Warn on small samples; do not imply qualitative coding or statistical significance. State the limits of each published artifact.
 - Reject unknown major contract versions, warn on minor versions, and show the schema version in the brief.
-- First-release exclusions: read-back, Hausa TTS, DeepSeek, redaction, and relay. Keep the minimal per-recording consent screen in Hausa and English. The workflow also includes the NGO-consented link to the owner's free online upload service for the recording and corrected transcript; Saurara does not host uploads, and the path must not go live until the Phase 11 safeguards are designed and reviewed.
+- First-release exclusions: read-back and Hausa TTS. The DeepSeek helper team, owner-run helper server and name removal before training upload are in (21 December 2026). Keep the minimal per-recording consent screen in Hausa and English. The workflow also includes the NGO-consented link to the owner's free online upload service for the recording and corrected transcript; Saurara does not host uploads, and the path must not go live until the Phase 11 safeguards are designed and reviewed.
 - Test evaluation, model gates, exports, parsing, and metrics. Test redaction for the Phase 11 upload path before it goes live.

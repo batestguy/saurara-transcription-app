@@ -91,7 +91,7 @@ This document records the Phase 0 decisions. Items that need confirmation or fur
 
 **Why:** This keeps the project within the owner’s cost requirement. For ODK Central, Phase 9 says, “Do not assume a paid tier without approval”.
 
-**Status:** decided.
+**Status:** decided; amended 21 December 2026 — metered DeepSeek use approved under a server spending cap, see section 15.
 
 **Sources:** Owner requirement (zero monthly cost; no paid dependency or metered API without explicit approval); `Saurara.txt` (Phase 9: “Do not assume a paid tier without approval”).
 
@@ -99,7 +99,7 @@ This document records the Phase 0 decisions. Items that need confirmation or fur
 
 **Decision:** Exclude read-back to the speaker, Hausa text-to-speech, the DeepSeek layer, redaction, and relay from the first release. Keep a minimal consent screen for each recording in Hausa and English. The first-release workflow includes an NGO-consented link to a free online upload service run by the owner, for the voice recording and corrected transcript to be used in future training. The service, not Saurara, handles uploads; do not activate the upload path until its safeguards are designed and reviewed.
 
-Amended 20 December 2026 — see section 13.
+Amended 20 December 2026 — see section 13. Amended 21 December 2026 — the DeepSeek layer, the owner-run server (relay) and name removal before training upload are now in the first release; see section 15.
 
 **Why:** The remaining exclusions set the first-release boundaries. The owner has separately put the consent-gated retraining contribution in scope, subject to the safeguards in section 13.
 
@@ -159,6 +159,8 @@ Amended 20 December 2026 — see section 13.
 
 **Status:** Decided (direction); safeguards open. The service setup, consent recording and separate model-improvement consent, storage location (including NDPA Part VIII review if outside Nigeria), redaction, audio silencing, NGO admin approval, withdrawal and deletion, service-side credential handling, and legal review are not yet designed or verified. These requirements must be designed and reviewed before the upload path goes live.
 
+Amended 21 December 2026 (section 15): uploads go through the owner-run helper server, whose training-prep step checks consent and removes names before packaging; no separate legal review is part of the prototype.
+
 **Sources:** `Saurara.txt` (“Products and scope”, “Target architecture”, “Phase 11”, “Cross-cutting rules”); `AGENTS.md` (“Out of scope for the first release”, “Verified facts to build on”); owner instruction (20 December 2026).
 
 ## 14. Prototype-first build decided 20 December 2026
@@ -174,6 +176,24 @@ Amended 20 December 2026 — see section 13.
 **Status:** decided; implementation in progress. Plan in `.agent/T50-usable-prototype-plan.md`. Probes P1 (prebuilt speech engine on the emulator) and P2 (Omnilingual Hausa text on the emulator) passed; P3 (translation on the emulator) in progress; P4, P5 and the screens not started. State and uncommitted work: see `STATE.md` "Current state — 20 December 2026, evening".
 
 **Sources:** owner instructions (20 December 2026, afternoon); `.agent/T48-prototype-slice-plan.md` (rejected one-screen plan); `.agent/T50-usable-prototype-plan.md`; `.agent/T49-omnilingual-licence-note.md`, `.agent/T51-translation-route-note.md`, `.agent/T55-licence-checks-note.md`; `.agent/T53-report.md`, `.agent/T56-report.md`.
+
+## 15. DeepSeek helper team in the first release, decided 21 December 2026
+
+**Decision:** On 21 December 2026 the owner decided that a multi-agent helper team, using the DeepSeek API through an owner-run server, is part of Saurara's core workflow and of what is sold to NGOs. It reverses the DeepSeek-layer and relay exclusions in sections 9 and 13 and the zero-cost rule in section 8, for this purpose.
+
+- **Product flow:** record or upload → user picks English or Hausa → Transcribe (speech model on the phone gives the locked original copy) → the helper team produces a polished, editable **final copy in English** before the user sees it → **download as `.txt`** (main deliverable) → optional, NGO-consented upload of the recording plus corrected text for future training.
+- **Helper team** (LangGraph graph on the server, each step calling DeepSeek `deepseek-flash`): clean-up, mistake finder, speaker-label suggestions, translator (Hausa only; the phone's opus-mt draft is a hint), polisher, checker (one retry, then flags remaining problems), and training prep (consent check and name removal before a training upload).
+- **Server:** holds the DeepSeek key (never in the app), enforces a spending cap and rate limit, never logs transcript text, forces third-party tracing off. Host not yet chosen.
+- **Consent:** the per-recording consent screen (Hausa + English) states plainly that transcript text is sent to DeepSeek's servers for processing. Training upload remains a separate NGO consent per recording.
+- **Cost:** metered DeepSeek use is approved by the owner under a spending cap set on the server. The first approved spend is a 0.50 USD cap for the public-data trial.
+- **Prototype scope:** no separate legal review is part of the prototype (owner decision). A local LLM can replace DeepSeek later for an NGO that asks, without changing the app.
+- **Unchanged:** no secrets in the app; no telemetry; transcript text never logged; every machine change is recorded as such in the edit log with the helper model id and prompt version; speaker labels stay suggestions until a person accepts them; licence gate; nothing personal committed; Insights stays static, offline and AI-free.
+
+**Why:** The owner is selling quality of the delivered English, and the agentic setup is part of the sell. Offline operation is no longer a selling point. The phone's own translation gives incomplete English (`STATE.md`, probe P3), which is the gap the helpers close. Audio stays on the phone because DeepSeek takes text, and the phone already turns speech into text.
+
+**Status:** decided; build in progress. Plan of record: `.agent/T60-ai-helper-plan.md`. Trial scripts in `evaluation/agent-spike/`. Contract bump (1.0 → 1.1), server and app screens not started. DeepSeek's Hausa quality is unmeasured until the trial runs.
+
+**Sources:** owner instructions (21 December 2026, three working-session messages); `.agent/T60-ai-helper-plan.md`; DeepSeek pricing page (api-docs.deepseek.com/quick_start/pricing, read 21 December 2026); `LICENCE-AUDIT.md` (21 December rows).
 
 ## Status of Phase 0 items
 

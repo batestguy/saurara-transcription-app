@@ -1,4 +1,4 @@
-# STATE.md — the repo's single state note, 20 December 2026. Read this first; `Saurara.txt` is the spec, `DECISIONS.md` the decisions.
+# STATE.md — the repo's single state note, updated 21 December 2026. Read this first; `Saurara.txt` is the spec, `DECISIONS.md` the decisions.
 
 ## Current state — 20 December 2026, evening: prototype build in progress (read this first)
 
@@ -26,7 +26,16 @@
 - Whisper-base baseline (full, T42): English WER 0.1128, Hausa WER 1.5451 — comparison only; its export licence is `to check`.
 - `evaluation/colab-omnilingual.ipynb` was written (T54, partial) for a Colab run that was then dropped; its local dry-run failed and it was never run on Colab. Unverified.
 
-**Licence audit (`LICENCE-AUDIT.md`, updated 20 Dec 2026):** 15 allowed, 1 refused (RevAI), 15 to check. Cleared for the prototype: Meta Omnilingual export, `Helsinki-NLP/opus-mt-ha-en`, Capacitor 9.2.0 packages (MIT), sherpa-onnx 2.0.4 AAR (Apache-2.0). Still to check: Silero weights, `kotlin-stdlib:2.0.21` (fetch failed), and items not needed for the prototype (Whisper exports, pyannote/3D-Speaker, datasets).
+**DeepSeek helper team — in the first release (owner decisions 21 Dec 2026, `DECISIONS.md` §15; plan `.agent/T60-ai-helper-plan.md`):** product = record/upload → pick English/Hausa → transcribe on phone (locked original) → helper team on an owner-run server (clean-up, mistake finder, speaker suggestions, translator, polisher, checker; training prep for uploads) → editable final English copy → `.txt` download; optional consented upload of recording + corrected text. Docs updated 21 Dec (spec, decisions, AGENTS, README). Step 0 done (commit `bbd6b9e`). Step 1 trial in `evaluation/agent-spike/`: 26 Hausa sentences prepared with English references and opus-mt drafts; scoring self-test and offline dry run pass; owner approved a 0.50 USD cap but said **do not run the trial yet** (21 Dec, end of session). **No DeepSeek call has been made.**
+
+**Start of next session (21 Dec 2026 handoff):**
+1. Read `.agent/T60-ai-helper-plan.md` (plan of record, architecture diagram, build order) and `DECISIONS.md` §15.
+2. Trial (build step 1): extend `evaluation/agent-spike/spike.py` from three parallel helpers to the team order clean-up → mistake finder → translator → polisher → checker (one retry); add 26 FLEURS English rows (Whisper-base output — `evaluation/results/whisper-base-fleurs-test-full-per-file.csv`, the only English speech-model output scored) via `prepare.py`. Re-run `--self-test` and `--dry-run`, then the real run only on the owner's go: `--max-usd 0.50`, key from `DEEPSEEK_API_KEY` (already set in the owner's environment; never write it to a file).
+3. Spike environment: `%TEMP%\opencode\saurara-agent-spike\venv` (py3.12.13; `evaluation/agent-spike/requirements.txt`). Network on this PC is slow — pip needed `--timeout 120 --retries 10`.
+4. Then: contract 1.1 (both `shared/` schemas + prose), helper server (host not chosen), app screens, end-to-end emulator test.
+Open items: server host and its terms; `meteorjson` (MPL-2.0) before the server ships; English speech-to-text quality on the phone unmeasured; DeepSeek Hausa quality unmeasured; the spike scripts have not been independently reviewed. No separate legal review in the prototype (owner decision).
+
+**Licence audit (`LICENCE-AUDIT.md`, updated 21 Dec 2026):** 17 allowed, 1 refused (RevAI), 17 to check (21 Dec: LangGraph and OpenAI client allowed; `meteorjson` (MPL-2.0, spike-only transitive) and the DeepSeek API terms to check). Cleared for the prototype: Meta Omnilingual export, `Helsinki-NLP/opus-mt-ha-en`, Capacitor 9.2.0 packages (MIT), sherpa-onnx 2.0.4 AAR (Apache-2.0). Still to check: Silero weights, `kotlin-stdlib:2.0.21` (fetch failed), and items not needed for the prototype (Whisper exports, pyannote/3D-Speaker, datasets).
 
 **Commit status (20 Dec 2026, evening):** on the owner's instruction everything above was committed and pushed to `origin` (branch `main`): the prototype shell under `app/` (source, pin files, README; model/audio/library files stay gitignored), the scoring-script changes (T45–T47 resume fix + T52 CTC backend), the updated `LICENCE-AUDIT.md`, `DECISIONS.md` and this note, `evaluation/colab-omnilingual.ipynb`, the partial omnilingual results CSV (27 Hausa rows — partial, not a full result), the `.agent/` plans, notes and reports through T57, and the two translation export scripts in `app/tools/translation-export/` (machine-specific temp paths inside). Previous HEAD was `9f805ba`.
 
