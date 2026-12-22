@@ -10,7 +10,34 @@
 
 **Open issue — near-empty parts:** in the 70 s English test (separate clips joined together), one 15.7 s part holding a very quiet clip followed by a loud one returned almost nothing. The loud clip alone scored 2 word errors in 20, at any overall volume (9 clips tried); evening out the volume helped only partly. Cause unknown; untested on real interviews, where near and far speakers may trigger it. The app flags parts with under 3 letters per second. Probe scripts: `.local/browser-test/`.
 
-**Not built:** helper team connection (no server; the app makes no DeepSeek call), contract 1.1, edit log for the final copy, speaker labels, training upload, native plugin wiring in `engine.js`. **Needs the owner:** sign-off on the consent wording (Hausa is a draft and unreviewed) before any real recording; look and feel of the screens; a try with a real microphone. **DeepSeek trial:** three runs done, see the next three sections; the "not yet said go" text further down is superseded.
+**Not built:** helper team connection (no server; the app makes no DeepSeek call), contract 1.1, edit log for the final copy, speaker labels, training upload, native plugin wiring in `engine.js`. **Needs the owner:** sign-off on the consent wording (Hausa is a draft and unreviewed) before any real recording; look and feel of the screens; a try with a real microphone. **DeepSeek trial:** four runs done, see the sections below; the "not yet said go" text further down is superseded.
+
+## Handoff — start here next session (22 December 2026)
+
+- **State:** all work is committed and pushed; no paid run is open. DeepSeek trials so far: 1.4373 USD in total at peak list price (four runs, below).
+- **Finding:** wrong Hausa English comes mostly from misheard Hausa, on this small sample. Prompt tuning for Hausa is stopped; prompts stay at `spike-2026-12-22b`.
+- **Recommended next: improve the Hausa speech model** (Phase 2 of `Saurara.txt`; training on Colab, never on FLEURS test sentences). Start with a short written plan: which model, which licence-cleared Hausa data, how it gets onto the phone, cost. Needs the owner's go.
+- **Can go on in parallel, no owner input needed to build:** contract 1.1, showing every flagged word beside the original in the browser version (with test data until a server exists).
+- **Waiting on the owner:** consent wording sign-off before any real recording; feedback on the screens; a real-microphone try; a Hausa-English reader for `team2-ha-spot-check.csv` (and ideally `correct-ha-spot-check.csv`); choice of server host.
+- **Known bug in the trial script (not fixed):** words are split at apostrophes before the mistake finder sees them ("ma'ana" -> "ma", "ana"), so ordinary Hausa words with an apostrophe can be flagged as errors. Fix before the helpers are connected, with offline tests; it changes scores, so do not mix with earlier runs.
+
+## DeepSeek trial, fourth run `correct-ha`: the same Hausa sentences with the CORRECT Hausa text — 22 December 2026
+
+Question: do the errors come from the speech model or from DeepSeek's Hausa? Same 26 sentences and same prompts as `fresh-new`; only the input changed, from the speech model's text to the FLEURS Hausa sentence (the opus-mt draft was redone from it too). Source: `evaluation/agent-spike/results/correct-ha-{summary.json,per-row.csv}`, `correct-ha-reading.csv`. 26 of 26 rows, no errors, 0.1607 USD of an approved 0.35.
+
+| | Speech-model text (`fresh-new`) | Correct Hausa text |
+|---|---|---|
+| Final chrF | 44.0 | 51.5 (up on 20 rows, down on 6) |
+| About right | 7 | 14 |
+| Partly right | 8 | 9 |
+| Main meaning wrong | 11 | 3 (1717, 1863, 1963) |
+| Partly or mainly wrong with no mark or warning | 3 | 5 (1717 main meaning; 1719, 1783, 1901, 1964 partly) |
+| Median seconds per row | 32.7 | 15.9 |
+
+- **Reading of it:** misheard words are the larger cause: with correct text, right translations double and seriously wrong ones drop from 11 to 3. DeepSeek's Hausa is a second, smaller limit: 12 of 26 are still not fully right, so a perfect speech model would still leave the Hausa English a draft to check.
+- **The mistake finder over-flags:** it flagged 54 words on 25 of 26 rows although the text was correct (some are real spelling slips in the FLEURS text, some come from the apostrophe bug above). Flags alone do not tell a user what is wrong.
+- **Clean-up** changed 3.2% of the correct words.
+- **Limits:** ratings by Claude, not a Hausa reader, and **not blind** this time (it was known that the text was correct), so they may be generous; the chrF gain is independent of that. Some Hausa sentences are themselves loose translations of the English, so part of the remaining gap may not be DeepSeek's. 26 sentences of read speech, one run; DeepSeek may know these public sentences.
 
 ## DeepSeek trial, third run: old vs new prompts on FRESH sentences — 22 December 2026: Hausa not improved
 
@@ -41,7 +68,7 @@ New was better on 3 rows, worse on 7, same on 16: too few to call it worse, but 
 - **English:** both versions are close to the human text; the new prompts mark fewer right words. Input is Whisper base, not the phone model.
 - **Limits:** small sample, read speech, one run per version, DeepSeek may know these public sentences.
 
-**Recommendation:** keep the new prompts (instruction handling, English); stop prompt tuning for Hausa. Hausa stays a draft, and the app should show every flagged word because the checker alone is not a safe signal. Likely limit: over a third of Hausa words are misheard before the helpers see them. Not proven: a run giving the translator the correct Hausa text would show how much is the speech model and how much is DeepSeek (needs the owner's go).
+**Recommendation:** keep the new prompts (instruction handling, English); stop prompt tuning for Hausa. Hausa stays a draft, and the app should show every flagged word because the checker alone is not a safe signal. Over a third of Hausa words are misheard before the helpers see them; the fourth run above shows this is the larger cause.
 
 ## DeepSeek trial, second run `team2-ha` + `team2-en` — 22 December 2026: doubts now visible, Hausa English still not reliable
 

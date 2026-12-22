@@ -6,6 +6,10 @@ Its job is to tune the helpers' instructions on measured numbers before the serv
 The script runs the helper team on Hausa and English rows. Runs so far (results and reading in
 `STATE.md`):
 
+- `correct-ha` (current prompts): the 26 fresh Hausa sentences with the correct Hausa text instead of
+  the speech model's, to separate speech-model errors from translation errors. Input from
+  `prepare_correct_hausa.py`, then `opus_mt_baseline.py`; run in three parts and joined, so the
+  summary's `command` and `max_usd` are those of the rebuild. `correct-ha-reading.csv`: ratings, not blind.
 - `fresh-old` / `fresh-new` (prompts `spike-2026-12-22a` / `spike-2026-12-22b`, the current ones):
   both versions on the same 52 fresh sentences, see "Old vs new prompts" below.
 - `team-52` (prompts `spike-2026-12-21b`, script at commit `b50035f`): polisher for both languages
