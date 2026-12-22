@@ -1,6 +1,18 @@
-# STATE.md — the repo's single state note, updated 21 December 2026. Read this first; `Saurara.txt` is the spec, `DECISIONS.md` the decisions.
+# STATE.md — the repo's single state note, updated 22 December 2026. Read this first; `Saurara.txt` is the spec, `DECISIONS.md` the decisions.
 
-## Current state — 20 December 2026, evening: prototype build in progress (read this first)
+## Current state — 22 December 2026: browser version first (read this first)
+
+**Owner direction (22 Dec 2026):** no more Android emulator. Build the mobile HTML version and try the features in a browser before the APK (`DECISIONS.md` §16). Emulator steps below and in the `.agent/` plans are superseded.
+
+**Built:** `app/www/` (index.html, css, js) and `app/dev-server/server.py`; run command in `app/README.md`. Flow: consent → Hausa/English → record or upload → transcribe in parts of at most 30 s, saved after each → locked original copy → editable final copy → `.txt`; saved list; delete.
+
+**Checked in Chrome at 390 px on public FLEURS clips (22 Dec):** 118 s Hausa and 70 s English uploads completed; failure on part 2 kept part 1 and Continue finished; reload kept data; delete removed text and audio; broken file shows a message; recording checked with a simulated microphone, not a real one; `.txt` content matched the edited text; no sideways scrolling at 320 px; Lighthouse accessibility 100 on the list, new-recording and transcript screens (automated, not a full WCAG or axe audit). The PC took about 0.3–1.4 s per second of sound. No transcript quality was measured.
+
+**Open issue — near-empty parts:** in the 70 s English test (separate clips joined together), one 15.7 s part holding a very quiet clip followed by a loud one returned almost nothing. The loud clip alone scored 2 word errors in 20, at any overall volume (9 clips tried); evening out the volume helped only partly. Cause unknown; untested on real interviews, where near and far speakers may trigger it. The app flags parts with under 3 letters per second. Probe scripts: `.local/browser-test/`.
+
+**Not built:** helper team connection (no server; no DeepSeek call made), contract 1.1, edit log for the final copy, speaker labels, training upload, native plugin wiring in `engine.js`. **Needs the owner:** sign-off on the consent wording (Hausa is a draft and unreviewed) before any real recording; look and feel of the screens; a try with a real microphone. **DeepSeek trial:** owner gave the go on 22 Dec 2026 (0.50 USD cap), run name `team-52`; the "not yet said go" text further down is superseded.
+
+## Earlier state — 20 December 2026, evening: prototype build in progress
 
 **Owner direction (20 Dec 2026, afternoon):** prototype first — the NGO supplies practice interviews only after they are using the product. The owner rejected a one-screen demo, so the prototype is the whole loop: consent → import/record → offline transcript → correction screen with edit log → Hausa-to-English translation (marked machine) → exports (DOCX/PDF/SRT plus the contract JSON). The owner also directed: **skip training and the full model-scoring test**; finalise licence checks for prototype components only; engineer the product and see it work on the emulator. Recorded in `DECISIONS.md` section 14.
 

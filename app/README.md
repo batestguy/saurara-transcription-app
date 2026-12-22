@@ -1,4 +1,23 @@
-# Saurara app — probe P1 shell (temporary)
+# Saurara app
+
+## Browser version (current way of working, 22 Dec 2026)
+
+From the repo root, then open <http://localhost:8765> in Chrome (phone view: F12, then Ctrl+Shift+M):
+
+```
+& ".local\saurara-eval\venv\Scripts\python.exe" app/dev-server/server.py
+```
+
+`www/` holds the screens the APK will also load. `dev-server/server.py` stands in for the phone's
+speech engine, using the pinned Omnilingual model under `.local/`. Recordings are kept in the
+browser's own storage; clearing site data deletes them. Not connected yet: the helper team
+(clean-up, translation), training upload, the native plugin. `www/probe-translate.html` is the old
+P3 probe page and works only inside the APK.
+
+# Native shell — probe P1 record
+
+The emulator is no longer used (`DECISIONS.md` §16); the emulator steps below are history. The
+build commands still apply.
 
 Capacitor 9.2.0 shell (appId `ng.saurara.prototype`) with one temporary native
 plugin method, `SherpaTranscribe.probeSherpa()`, which creates an offline

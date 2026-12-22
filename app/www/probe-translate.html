@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Saurara prototype probe P3</title>
+<style>
+  body { font-family: sans-serif; margin: 2rem; }
+  #result, #english { white-space: pre-wrap; }
+  #english { font-family: monospace; }
+</style>
+</head>
+<body>
+<h1>Saurara probe P3 — Hausa to English</h1>
+<p>On load this page calls the native SherpaTranscribe translation probe with the Hausa sentence from the P2 test, shows the counts here, and shows the English below. Logs get counts only — never the text.</p>
+<p id="result">waiting…</p>
+<p id="english"></p>
+<script>
+(function () {
+  var el = document.getElementById('result');
+  var en = document.getElementById('english');
+  function done(res) {
+    var counts = {
+      translatorReady: res.translatorReady,
+      englishChars: res.englishChars,
+      decodeSeconds: res.decodeSeconds,
+      inputTokens: res.inputTokens,
+      outputTokens: res.outputTokens,
+      modelId: res.modelId
+    };
+    el.textContent = 'T57_PROBE ' + JSON.stringify(counts);
+    console.log('T57_PROBE ' + JSON.stringify(counts));
+    en.textContent = res.englishText || '';
+  }
+  function fail(err) {
+    var line = 'T57_PROBE_ERROR ' + (err && err.message ? err.message : String(err));
+    el.textContent = line;
+    console.log(line);
+  }
+  try {
+    var plugin = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.SherpaTranscribe;
+    if (!plugin) { fail('SherpaTranscribe plugin not registered'); return; }
+    plugin.probeTranslate().then(done).catch(fail);
+  } catch (e) { fail(e); }
+})();
+</script>
+</body>
+</html>

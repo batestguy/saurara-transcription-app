@@ -195,6 +195,18 @@ Amended 21 December 2026 (section 15): uploads go through the owner-run helper s
 
 **Sources:** owner instructions (21 December 2026, three working-session messages); `.agent/T60-ai-helper-plan.md`; DeepSeek pricing page (api-docs.deepseek.com/quick_start/pricing, read 21 December 2026); `LICENCE-AUDIT.md` (21 December rows).
 
+## 16. Browser version first, no emulator, decided 22 December 2026
+
+**Decision:** On 22 December 2026 the owner directed that the Android emulator is no longer used. The app is built as a mobile HTML version and its features are tried in a browser before an APK is built. This replaces the emulator checks in section 14 and in the T50 and T60 plans; the product flow in section 15 is unchanged.
+
+**How it is done (implementation choice, not an owner decision):** the screens in `app/www/` are the same files the APK will load. `app/www/js/engine.js` is the only file that knows where speech-to-text runs: in the browser it calls `app/dev-server/server.py`, a local program on the owner's PC running the same pinned speech model; in the APK it will call the native plugin.
+
+**Limits:** a browser run on the PC says nothing about phone speed, memory, battery, background recording or the native plugin. Those need the owner's real phone once there is an APK. The one-phase-at-a-time rule still holds, so `insights/` is not started.
+
+**Status:** decided; first browser version built 22 December 2026 (`STATE.md`).
+
+**Sources:** owner instruction (22 December 2026).
+
 ## Status of Phase 0 items
 
 **Done**
