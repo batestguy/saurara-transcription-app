@@ -3,11 +3,11 @@
 Trial for the DeepSeek helper team that is part of the first release (`DECISIONS.md` §15,
 plan `.agent/T60-ai-helper-plan.md`). **Laptop script only. Public data only. No app code.**
 Its job is to tune the helpers' instructions on measured numbers before the server is built.
-The script runs the helper team on Hausa and English rows. The current prompts (`spike-2026-12-22b`, one system
-message per helper, transcript only as JSON data in the user message) have been checked offline
-only, **not yet run against DeepSeek**. Two earlier designs have been run against
-DeepSeek on the same 52 sentences (results and reading in `STATE.md`):
+The script runs the helper team on Hausa and English rows. Runs so far (results and reading in
+`STATE.md`):
 
+- `fresh-old` / `fresh-new` (prompts `spike-2026-12-22a` / `spike-2026-12-22b`, the current ones):
+  both versions on the same 52 fresh sentences, see "Old vs new prompts" below.
 - `team-52` (prompts `spike-2026-12-21b`, script at commit `b50035f`): polisher for both languages
   and one retry after the checker.
 - `team2-ha` + `team2-en` (prompts `spike-2026-12-22a`, script at commit `06a4489`): the order below. The
@@ -80,6 +80,20 @@ failed is not recorded (a rerun tries it again), and three such rows in a row st
 `--language ha|en|both` and `--limit N` (rows per language) run a subset.
 
 Measured cost is in each `<run>-summary.json`.
+
+### Old vs new prompts on fresh sentences (22 Dec 2026)
+
+1. `prepare_fresh.py` (eval venv; command in its header) wrote `fresh-selection.csv`;
+   `opus_mt_baseline.py --input ... --output ...` added the drafts.
+   `instruction-selection.csv` holds 6 made-up transcripts that contain instructions.
+2. New prompts: `spike.py --input <csv> --run-name ... --max-usd ...`. Old prompts:
+   `run_old_prompts.py` with a worktree of commit `06a4489`.
+3. To save time the Hausa rows ran as two halves per version, side by side. The per-row files were
+   joined and the summaries rebuilt from them without new calls, so the `command` and `max_usd`
+   in the `fresh-*` summaries are those of the rebuild, not the spend caps. The `fresh-old`
+   summaries also carry the old script's fixed "TUNING SET" and row-selection limitations, which
+   do not apply to these sentences.
+4. `fresh-blind-reading.csv`: Claude's rating of each Hausa final.
 
 ## Outputs (`results/`)
 

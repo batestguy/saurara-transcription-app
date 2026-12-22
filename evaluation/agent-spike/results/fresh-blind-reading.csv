@@ -1,0 +1,53 @@
+row_key,version,shown_as,rating,unclear_marks,warnings
+ha:1689,old,B,about right,0,2
+ha:1717,old,B,main meaning wrong,1,0
+ha:1718,old,A,about right,0,1
+ha:1719,old,B,partly right,0,1
+ha:1721,old,A,partly right,2,2
+ha:1733,old,B,about right,2,2
+ha:1754,old,B,main meaning wrong,2,2
+ha:1760,old,A,partly right,2,0
+ha:1763,old,B,main meaning wrong,4,2
+ha:1764,old,B,about right,1,2
+ha:1770,old,B,about right,1,1
+ha:1783,old,B,partly right,1,0
+ha:1798,old,B,partly right,1,0
+ha:1807,old,A,about right,0,0
+ha:1808,old,B,partly right,2,1
+ha:1863,old,B,main meaning wrong,4,3
+ha:1874,old,A,partly right,1,3
+ha:1901,old,A,partly right,2,3
+ha:1934,old,A,main meaning wrong,2,1
+ha:1963,old,B,main meaning wrong,3,0
+ha:1964,old,A,main meaning wrong,3,0
+ha:1965,old,B,about right,0,2
+ha:1972,old,A,partly right,1,0
+ha:1986,old,B,main meaning wrong,3,0
+ha:1988,old,B,partly right,3,0
+ha:2005,old,B,about right,2,0
+ha:1689,new,A,about right,0,0
+ha:1717,new,A,main meaning wrong,0,0
+ha:1718,new,B,about right,0,0
+ha:1719,new,A,partly right,0,0
+ha:1721,new,B,main meaning wrong,1,1
+ha:1733,new,A,partly right,2,0
+ha:1754,new,A,main meaning wrong,1,0
+ha:1760,new,B,about right,2,0
+ha:1763,new,A,main meaning wrong,7,0
+ha:1764,new,A,partly right,1,1
+ha:1770,new,A,partly right,2,0
+ha:1783,new,A,partly right,0,0
+ha:1798,new,A,about right,1,0
+ha:1807,new,B,about right,0,0
+ha:1808,new,A,main meaning wrong,4,0
+ha:1863,new,A,main meaning wrong,4,0
+ha:1874,new,B,partly right,1,0
+ha:1901,new,B,partly right,3,0
+ha:1934,new,B,partly right,2,0
+ha:1963,new,A,main meaning wrong,3,0
+ha:1964,new,B,main meaning wrong,3,0
+ha:1965,new,A,about right,0,0
+ha:1972,new,B,main meaning wrong,1,0
+ha:1986,new,A,main meaning wrong,2,0
+ha:1988,new,A,main meaning wrong,5,0
+ha:2005,new,A,about right,0,0

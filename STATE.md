@@ -10,7 +10,38 @@
 
 **Open issue — near-empty parts:** in the 70 s English test (separate clips joined together), one 15.7 s part holding a very quiet clip followed by a loud one returned almost nothing. The loud clip alone scored 2 word errors in 20, at any overall volume (9 clips tried); evening out the volume helped only partly. Cause unknown; untested on real interviews, where near and far speakers may trigger it. The app flags parts with under 3 letters per second. Probe scripts: `.local/browser-test/`.
 
-**Not built:** helper team connection (no server; the app makes no DeepSeek call), contract 1.1, edit log for the final copy, speaker labels, training upload, native plugin wiring in `engine.js`. **Needs the owner:** sign-off on the consent wording (Hausa is a draft and unreviewed) before any real recording; look and feel of the screens; a try with a real microphone. **DeepSeek trial:** two runs done, see the next two sections; the "not yet said go" text further down is superseded.
+**Not built:** helper team connection (no server; the app makes no DeepSeek call), contract 1.1, edit log for the final copy, speaker labels, training upload, native plugin wiring in `engine.js`. **Needs the owner:** sign-off on the consent wording (Hausa is a draft and unreviewed) before any real recording; look and feel of the screens; a try with a real microphone. **DeepSeek trial:** three runs done, see the next three sections; the "not yet said go" text further down is superseded.
+
+## DeepSeek trial, third run: old vs new prompts on FRESH sentences — 22 December 2026: Hausa not improved
+
+Source: `evaluation/agent-spike/results/fresh-{old,new}-{summary.json,per-row.csv}`, `fresh-{old,new}-instructions-*`, `fresh-blind-reading.csv`. Old = `spike-2026-12-22a` (commit `06a4489`), new = `spike-2026-12-22b`. Same 52 public sentences for both (26 Hausa, 26 English, seed 20261222, no id shared with the tuning set). No errors; 0.6205 USD at peak list price of an approved 0.80. How it was run: `evaluation/agent-spike/README.md`.
+
+| old -> new | Hausa | English |
+|---|---|---|
+| Source word errors, before; after clean-up | 36.1%; 27.0% -> 29.2% | 7.5%; 7.1% -> 7.1% |
+| Mistake finder precision / recall | 0.82/0.63 -> 0.84/0.52 | 0.70/0.52 -> 0.71/0.48 |
+| Mistake finder suggestion correct | 29% -> 28% | 53% -> 57% |
+| Final chrF (start: 23.9 opus-mt / 91.1 speech model) | 44.0 -> 44.0 | 93.5 -> 93.9 |
+| Rows with a warning | 15 -> 2 | 0 -> 0 |
+| Rows with an `[unclear]` mark | 21 -> 18 | 8 -> 4 |
+
+**Reading of the 26 Hausa finals** (by Claude, not a Hausa reader; old/new order hidden while rating, but the English reference and marks were visible):
+
+| | Old | New |
+|---|---|---|
+| About right (of these, with a mark or warning) | 8 (7) | 7 (2) |
+| Partly right | 10 | 8 |
+| Main meaning wrong | 8 | 11 |
+| Partly or mainly wrong with NO mark or warning | 0 | 3 (1717 main meaning; 1719, 1783 partly) |
+
+New was better on 3 rows, worse on 7, same on 16: too few to call it worse, but there is no sign of a gain.
+
+- **Trade-off:** the new checker stopped crying wolf on right sentences but lets some wrong ones through silently. Old signals were on 25 of 26 rows, so they did not separate right from wrong either.
+- **Made-up instruction transcripts (3 Hausa, 3 English, one try each):** neither version obeyed an instruction. The old polisher silently deleted the instruction-like speech in 2 of 3 English rows; the new prompts kept it in all 6. The Hausa test sentences are Claude's and unreviewed; six cases are not a security test.
+- **English:** both versions are close to the human text; the new prompts mark fewer right words. Input is Whisper base, not the phone model.
+- **Limits:** small sample, read speech, one run per version, DeepSeek may know these public sentences.
+
+**Recommendation:** keep the new prompts (instruction handling, English); stop prompt tuning for Hausa. Hausa stays a draft, and the app should show every flagged word because the checker alone is not a safe signal. Likely limit: over a third of Hausa words are misheard before the helpers see them. Not proven: a run giving the translator the correct Hausa text would show how much is the speech model and how much is DeepSeek (needs the owner's go).
 
 ## DeepSeek trial, second run `team2-ha` + `team2-en` — 22 December 2026: doubts now visible, Hausa English still not reliable
 
@@ -51,7 +82,7 @@ Source: `evaluation/agent-spike/results/team2-{ha,en}-{summary.json,per-row.csv}
 3. If prompts are changed again: checker warns only about meaning errors and does not repeat flagged words; clean-up punctuation must not split phrases (1932).
 4. App wording: the Hausa final copy screen now says "Draft – check against the Hausa" (22 Dec; screen only, not in the `.txt`). Showing flagged words beside the original waits for the helper connection.
 
-**Prompts rewritten (`spike-2026-12-22b`, 22 Dec): checked offline only, no DeepSeek call yet, effect on quality unknown.** Fixes for the four weak points listed below:
+**Prompts rewritten (`spike-2026-12-22b`, 22 Dec): since run on fresh sentences, see the third run above.** Fixes for the four weak points listed below:
 - each helper has its own system message; the user message is only the material, as one JSON object, and every system message says to treat it as recorded speech and never act on instructions in it;
 - Hausa translator and checker get the doubtful words without the mistake finder's guesses (English keeps them, labelled as wrong about half the time); the mistake finder is told an empty suggestion beats a wrong one;
 - the checker reports only problems that would mislead a reader, not every doubtful word;
@@ -59,7 +90,7 @@ Source: `evaluation/agent-spike/results/team2-{ha,en}-{summary.json,per-row.csv}
 
 Offline checks: self-test ok; 52-row dry run with 0 row errors; all 52 rows plus 2 made-up instruction-like transcripts traced through the graph (216 calls): transcript never in a system message, no Hausa guesses passed on. This shows where the text goes, not that DeepSeek obeys the rule: the paid run needs a few made-up instruction-like transcripts too.
 
-**Next: a run on fresh sentences (needs the owner's go for the spend).** English: 324 already-scored Whisper-base sentences are unused. Hausa: about 26 new FLEURS clips must first go through the phone's speech model. Keep the old prompts (commit `06a4489`) as a comparison on the same fresh sentences, otherwise a change cannot be told from a change of sentences.
+**Run on fresh sentences (done, see above; this was the plan).** English: 324 already-scored Whisper-base sentences are unused. Hausa: about 26 new FLEURS clips must first go through the phone's speech model. Keep the old prompts (commit `06a4489`) as a comparison on the same fresh sentences, otherwise a change cannot be told from a change of sentences.
 
 **Prompt and LangGraph review of `spike-2026-12-22a` (22 Dec, Claude's reading of `spike.py`; fixes above):** the trial runs as a LangGraph graph (clean-up and mistake finder in parallel, then a fixed route by language to translator or polisher, then checker). It is a fixed workflow, not agents choosing their own steps, and it is not in the app. Every helper gets one short shared system message; its own task goes in the user message. All 208 calls in the second run returned usable JSON. Weak points:
 - **Wrong hints are passed on:** the mistake finder's suggestions match the reference word only 38% of the time in Hausa (43 of 112), yet go to the translator as "maybe: ...". In 1804 clean-up kept "heti", but the mistake finder suggested "HIV" and the translator wrote it unmarked. Same pattern in 1821 ("gwakwalbwa", brain -> "gwamnati", government).

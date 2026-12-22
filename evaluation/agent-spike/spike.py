@@ -639,7 +639,8 @@ def summarise_lang(rows: list[dict]) -> dict:
             "rows_ok": len(fl_rows), "tp": tp, "fp": fp, "fn": fn,
             "precision": precision, "recall": recall, "f1": f1,
             "flag_everything_precision": (tp + fn) / fl_hyp_words if fl_hyp_words else None,
-            "suggestions_checked": sug_n,   # true flags with a reference word; no suggestion = wrong "suggestions_correct": sug_ok,
+            "suggestions_checked": sug_n,   # true flags with a reference word; no suggestion = wrong
+            "suggestions_correct": sug_ok,
             "suggestion_accuracy": sug_ok / sug_n if sug_n else None,
         },
         "english_chrf": {"rows_final_ok": len(fin_rows), "rows_compared": len(common),
@@ -670,6 +671,7 @@ def main(argv=None) -> None:
     ap.add_argument("--run-name")
     ap.add_argument("--dry-run", action="store_true", help="offline fake model, no network, no cost")
     ap.add_argument("--self-test", action="store_true")
+    ap.add_argument("--input", type=Path, default=IN, help="selection CSV with opus_mt_en")
     ap.add_argument("--max-usd", type=float, help="hard spend cap for a real run (required)")
     ap.add_argument("--language", choices=["ha", "en", "both"], default="both")
     ap.add_argument("--limit", type=int, default=None, help="score at most this many rows per language")
@@ -696,7 +698,7 @@ def main(argv=None) -> None:
         args.model, args.base_url, json.loads(args.extra_body) if args.extra_body else None, args.timeout)
     graph = build_graph(llm)
 
-    with IN.open(encoding="utf-8", newline="") as f:
+    with args.input.open(encoding="utf-8", newline="") as f:
         all_rows = list(csv.DictReader(f))
     src_rows = []
     for lang in ("ha", "en"):
@@ -784,10 +786,11 @@ def main(argv=None) -> None:
         "cap_note": "soft cap: checked before each row with a reserve of max(0.02, dearest row); "
                     "client-side API retries and timed-out calls are not in the cost",
         "rows_failed_not_recorded": dead_rows, "aborted_after_3_failed_rows": aborted_dead,
-        "input": IN.relative_to(REPO).as_posix(),
+        "input": args.input.resolve().relative_to(REPO).as_posix(),
         "limitations": [
-            "TUNING SET: the prompts were revised after reading runs team-52 and team2 on these same "
-            "sentences, so gains here may not carry over; a fresh sample is needed to confirm them.",
+            *(["TUNING SET: the prompts were revised after reading runs team-52 and team2 on these same "
+               "sentences, so gains here may not carry over; a fresh sample is needed to confirm them."]
+              if args.input.resolve() == IN else []),
             "[unclear: guess] marks are scored as their guess, bare [unclear] as nothing.",
             "FLEURS is read speech, not interviews; results do not show interview performance.",
             "English speech-model text is Whisper base (desktop run), not the phone's packaged model; "
@@ -797,8 +800,9 @@ def main(argv=None) -> None:
             "must rate the spot-check sheet.",
             "Mistake-finder ground truth is a minimum-edit alignment; some 'errors' are spelling "
             "variants the reference also allows.",
-            "Hausa rows are all the unique sentences the phone's speech model has been scored on "
-            "(first in FLEURS file order, not random); English rows are a seeded random sample.",
+            *(["Hausa rows are all the unique sentences the phone's speech model has been scored on "
+               "(first in FLEURS file order, not random); English rows are a seeded random sample."]
+              if args.input.resolve() == IN else []),
             "Small sample (" + ", ".join(f"{n_by_lang[l]} {LANG_NAME[l]}" for l in ("ha", "en"))
             + " rows); no statistical significance is claimed.",
         ],

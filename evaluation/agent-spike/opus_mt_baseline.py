@@ -32,6 +32,8 @@ REV = "71a171f838d1d6b618a55a31f8ed5c33ecbc47bc"
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--model-dir", default=None)
+    ap.add_argument("--input", type=Path, default=IN)
+    ap.add_argument("--output", type=Path, default=OUT)
     ap.add_argument("--max-new-tokens", type=int, default=256)
     args = ap.parse_args(argv)
 
@@ -44,7 +46,7 @@ def main(argv=None) -> None:
     model = MarianMTModel.from_pretrained(src).eval()
 
     import torch
-    with IN.open(encoding="utf-8", newline="") as f:
+    with args.input.open(encoding="utf-8", newline="") as f:
         rows = list(csv.DictReader(f))
     for r in rows:
         if r["language"] != "ha":
@@ -57,13 +59,13 @@ def main(argv=None) -> None:
         r["opus_mt_en"] = tok.decode(out[0], skip_special_tokens=True)
         r["opus_mt_model_id"] = f"{REPO_ID}@{REV} fp32 greedy"
 
-    with OUT.open("w", encoding="utf-8", newline="") as f:
+    with args.output.open("w", encoding="utf-8", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
         w.writeheader()
         w.writerows(rows)
     ha = [r for r in rows if r["language"] == "ha"]
     empty = sum(1 for r in ha if not r["opus_mt_en"].strip())
-    print(f"rows={len(rows)} hausa_translated={len(ha)} empty_translations={empty} -> {OUT.name}")
+    print(f"rows={len(rows)} hausa_translated={len(ha)} empty_translations={empty} -> {args.output.name}")
 
 
 if __name__ == "__main__":
