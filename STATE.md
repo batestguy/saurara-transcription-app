@@ -14,7 +14,7 @@
 
 ## Handoff — start here next session (22 December 2026)
 
-- **State:** all work is committed and pushed; no paid run is open. DeepSeek trials so far: 1.4373 USD in total at peak list price (four runs, below).
+- **State:** all work is committed and pushed; no paid run is open. DeepSeek trials so far: 1.4371 USD in total at peak list price (four runs, below).
 - **Finding:** wrong Hausa English comes mostly from misheard Hausa, on this small sample. Prompt tuning for Hausa is stopped; prompts stay at `spike-2026-12-22b`.
 - **Recommended next: improve the Hausa speech model** (Phase 2 of `Saurara.txt`; training on Colab, never on FLEURS test sentences). Start with a short written plan: which model, which licence-cleared Hausa data, how it gets onto the phone, cost. Needs the owner's go.
 - **Can go on in parallel, no owner input needed to build:** contract 1.1, showing every flagged word beside the original in the browser version (with test data until a server exists).
