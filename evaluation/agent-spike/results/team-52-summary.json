@@ -1,0 +1,160 @@
+{
+  "run_name": "team-52",
+  "command": "python evaluation/agent-spike/spike.py --run-name team-52 --max-usd 0.50",
+  "finished_utc": "2026-12-22T13:24:42+00:00",
+  "model_requested": "deepseek-flash",
+  "model_served": "deepseek-flash",
+  "base_url": "https://api.deepseek.com",
+  "extra_body": null,
+  "prompt_version": "spike-2026-12-21b",
+  "team_order": "clean-up + mistake finder (parallel) -> translator (Hausa only) -> polisher -> checker (one retry through translator/polisher, then warnings)",
+  "prices_usd_per_1m": {
+    "input_cache_hit": 0.006,
+    "input_cache_miss": 0.3,
+    "output": 1.2
+  },
+  "prices_source": "api-docs.deepseek.com/quick_start/pricing, deepseek-flash PEAK, read 2026-12-21",
+  "max_usd": 0.5,
+  "stopped_for_cap": false,
+  "cap_note": "soft cap: checked before each row with a reserve of max(0.02, dearest row); client-side API retries and timed-out calls are not in the cost",
+  "rows_failed_not_recorded": 0,
+  "aborted_after_3_failed_rows": false,
+  "input": "evaluation/agent-spike/results/selection-with-opus.csv",
+  "limitations": [
+    "FLEURS is read speech, not interviews; results do not show interview performance.",
+    "English speech-model text is Whisper base (desktop run), not the phone's packaged model; English speech-to-text on the phone is unmeasured.",
+    "Single speaker per clip and no names: speaker-label and training-prep helpers not exercised.",
+    "chrF against one human reference understates valid paraphrases; a Hausa-English reader must rate the spot-check sheet.",
+    "Mistake-finder ground truth is a minimum-edit alignment; some 'errors' are spelling variants the reference also allows.",
+    "Hausa rows are all the unique sentences the phone's speech model has been scored on (first in FLEURS file order, not random); English rows are a seeded random sample.",
+    "Small sample (26 Hausa, 26 English rows); no statistical significance is claimed."
+  ],
+  "rows": 52,
+  "cost_usd_total": 0.346665,
+  "by_language": {
+    "ha": {
+      "rows": 26,
+      "hypothesis_words": 650,
+      "clean_up": {
+        "rows_ok": 26,
+        "word_changes": 121,
+        "word_change_rate": 0.18615384615384614,
+        "source_wer_before": 0.3293233082706767,
+        "source_wer_after": 0.24661654135338346
+      },
+      "mistake_finder": {
+        "rows_ok": 26,
+        "tp": 116,
+        "fp": 28,
+        "fn": 72,
+        "precision": 0.8055555555555556,
+        "recall": 0.6170212765957447,
+        "f1": 0.6987951807228916,
+        "flag_everything_precision": 0.28923076923076924,
+        "suggestions_checked": 110,
+        "suggestion_accuracy": 0.41818181818181815
+      },
+      "english_chrf": {
+        "rows_final_ok": 26,
+        "rows_compared": 26,
+        "rows_dropped_from_comparison": 0,
+        "opus_mt_draft": 25.242593056992884,
+        "translator": 48.78545148631395,
+        "final_first_attempt": 47.28480175612496,
+        "final": 46.87400252945305,
+        "reference": "human FLEURS en_us raw_transcription, same id (CC-BY-4.0)"
+      },
+      "checker": {
+        "rows_checked_first": 26,
+        "rows_flagged_first": 5,
+        "rows_retried": 5,
+        "rows_still_flagged_after_retry": 0,
+        "rows_unchecked_after_retry": 0,
+        "rows_with_warnings_shown": 0,
+        "retry_chrf_up": 2,
+        "retry_chrf_down": 3
+      },
+      "cost_usd": 0.270597,
+      "cost_usd_per_1000_hypothesis_words": 0.4163030769230769,
+      "calls": 145,
+      "tokens": {
+        "prompt_tokens": 39012,
+        "cache_hit_tokens": 3968,
+        "completion_tokens": 216715,
+        "reasoning_tokens": 210589
+      },
+      "latency_s_median": {
+        "cleanup": 9.9,
+        "mistakes": 25.725,
+        "translate": 5.505000000000001,
+        "polish": 3.08,
+        "check": 8.105,
+        "row": 43.86
+      },
+      "latency_s_max_row": 235.88,
+      "rows_with_errors": 0
+    },
+    "en": {
+      "rows": 26,
+      "hypothesis_words": 570,
+      "clean_up": {
+        "rows_ok": 26,
+        "word_changes": 19,
+        "word_change_rate": 0.03333333333333333,
+        "source_wer_before": 0.15097690941385436,
+        "source_wer_after": 0.12255772646536411
+      },
+      "mistake_finder": {
+        "rows_ok": 26,
+        "tp": 34,
+        "fp": 11,
+        "fn": 40,
+        "precision": 0.7555555555555555,
+        "recall": 0.4594594594594595,
+        "f1": 0.5714285714285715,
+        "flag_everything_precision": 0.12982456140350876,
+        "suggestions_checked": 32,
+        "suggestion_accuracy": 0.625
+      },
+      "english_chrf": {
+        "rows_final_ok": 26,
+        "rows_compared": 26,
+        "rows_dropped_from_comparison": 0,
+        "speech_model": 85.53529582283258,
+        "clean_up": 87.9176190701485,
+        "final_first_attempt": 89.14195276388803,
+        "final": 88.47606688187689,
+        "reference": "human FLEURS en_us raw_transcription, same id (CC-BY-4.0)"
+      },
+      "checker": {
+        "rows_checked_first": 26,
+        "rows_flagged_first": 8,
+        "rows_retried": 8,
+        "rows_still_flagged_after_retry": 0,
+        "rows_unchecked_after_retry": 0,
+        "rows_with_warnings_shown": 0,
+        "retry_chrf_up": 2,
+        "retry_chrf_down": 6
+      },
+      "cost_usd": 0.076068,
+      "cost_usd_per_1000_hypothesis_words": 0.13345263157894738,
+      "calls": 120,
+      "tokens": {
+        "prompt_tokens": 28154,
+        "cache_hit_tokens": 2816,
+        "completion_tokens": 57043,
+        "reasoning_tokens": 53793
+      },
+      "latency_s_median": {
+        "cleanup": 2.195,
+        "mistakes": 3.7199999999999998,
+        "translate": 0.0,
+        "polish": 2.09,
+        "check": 1.4500000000000002,
+        "row": 9.530000000000001
+      },
+      "latency_s_max_row": 56.62,
+      "rows_with_errors": 0
+    }
+  }
+}

@@ -10,7 +10,27 @@
 
 **Open issue — near-empty parts:** in the 70 s English test (separate clips joined together), one 15.7 s part holding a very quiet clip followed by a loud one returned almost nothing. The loud clip alone scored 2 word errors in 20, at any overall volume (9 clips tried); evening out the volume helped only partly. Cause unknown; untested on real interviews, where near and far speakers may trigger it. The app flags parts with under 3 letters per second. Probe scripts: `.local/browser-test/`.
 
-**Not built:** helper team connection (no server; no DeepSeek call made), contract 1.1, edit log for the final copy, speaker labels, training upload, native plugin wiring in `engine.js`. **Needs the owner:** sign-off on the consent wording (Hausa is a draft and unreviewed) before any real recording; look and feel of the screens; a try with a real microphone. **DeepSeek trial:** owner gave the go on 22 Dec 2026 (0.50 USD cap), run name `team-52`; the "not yet said go" text further down is superseded.
+**Not built:** helper team connection (no server; the app makes no DeepSeek call), contract 1.1, edit log for the final copy, speaker labels, training upload, native plugin wiring in `engine.js`. **Needs the owner:** sign-off on the consent wording (Hausa is a draft and unreviewed) before any real recording; look and feel of the screens; a try with a real microphone. **DeepSeek trial:** done, see next section; the "not yet said go" text further down is superseded.
+
+## DeepSeek trial `team-52` — 22 December 2026: complete, not ready to use on real transcripts
+
+Source for every figure: `evaluation/agent-spike/results/team-52-summary.json` and `team-52-per-row.csv`, made by `spike.py --run-name team-52 --max-usd 0.50` (prompts `spike-2026-12-21b`). 52 of 52 rows, no errors, 0.3467 USD at peak list price. Rates and chrF were recomputed from the per-row CSV and match.
+
+| | Hausa (26) | English (26) |
+|---|---|---|
+| Source word errors, before -> after clean-up | 32.9% -> 24.7% | 15.1% -> 12.3% |
+| Mistake finder precision / recall | 0.81 / 0.62 | 0.76 / 0.46 |
+| English chrF, start -> final | 25.2 (opus-mt) -> 46.9 | 85.5 (speech model) -> 88.5 |
+| Checker: rows flagged first / warnings shown at the end | 5 / 0 | 8 / 0 |
+| Final chrF after a retry: up / down | 2 / 3 | 2 / 6 |
+| Median seconds per row (max) | 43.9 (235.9) | 9.5 (56.6) |
+| USD per 1,000 words | 0.42 | 0.13 |
+
+- **Blocking: confident wrong English with no warning.** Reading the 26 Hausa finals against the human English (one reading by Claude, not a Hausa reader): about 8 right, 10 partly right, 8 with the main meaning wrong (ids 1804, 1811, 1821, 1826, 1853, 1884, 1900, 1936). Worst: in 1804 clean-up turned "heti" (Haiti) into "HIV", and the final says peacekeepers bring HIV infection. In 1826 a man named Gibson became "the monkey".
+- **Why the checker misses these:** it compares the final with the faulty speech text, and it showed no warning on any row. Yet the mistake finder had flagged at least one word in all 8 wrong rows, including "heti". Those flags are not shown to the user in this design.
+- **The polisher and the retry did not help on score:** Hausa translator 48.8 -> polished 47.3 -> after retry 46.9; English 89.1 -> 88.5 after retry.
+- **Next prompt round (new `PROMPT_VERSION` and run name, needs the owner's go for the spend):** clean-up may not change names or guess rare words; uncertain words become `[unclear: ...]` instead of a guess; the checker receives the flags; flags always reach the user; test dropping the polisher for Hausa and dropping the retry.
+- **Limits:** small sample of read speech, not interviews; the English input is Whisper base, not the phone model; DeepSeek may know these public sentences (it restored athletes' names the speech model had garbled), so real interviews may do worse; `team-52-spot-check.csv` still needs a Hausa-English reader.
 
 ## Earlier state — 20 December 2026, evening: prototype build in progress
 
