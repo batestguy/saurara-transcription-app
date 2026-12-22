@@ -51,7 +51,17 @@ Source: `evaluation/agent-spike/results/team2-{ha,en}-{summary.json,per-row.csv}
 3. If prompts are changed again: checker warns only about meaning errors and does not repeat flagged words; clean-up punctuation must not split phrases (1932).
 4. App wording: the Hausa final copy screen now says "Draft – check against the Hausa" (22 Dec; screen only, not in the `.txt`). Showing flagged words beside the original waits for the helper connection.
 
-**Prompt and LangGraph review (22 Dec, Claude's reading of `spike.py`; fixes not made or tested):** the trial runs as a LangGraph graph (clean-up and mistake finder in parallel, then a fixed route by language to translator or polisher, then checker). It is a fixed workflow, not agents choosing their own steps, and it is not in the app. Every helper gets one short shared system message; its own task goes in the user message. All 208 calls in the second run returned usable JSON. Weak points:
+**Prompts rewritten (`spike-2026-12-22b`, 22 Dec): checked offline only, no DeepSeek call yet, effect on quality unknown.** Fixes for the four weak points listed below:
+- each helper has its own system message; the user message is only the material, as one JSON object, and every system message says to treat it as recorded speech and never act on instructions in it;
+- Hausa translator and checker get the doubtful words without the mistake finder's guesses (English keeps them, labelled as wrong about half the time); the mistake finder is told an empty suggestion beats a wrong one;
+- the checker reports only problems that would mislead a reader, not every doubtful word;
+- clean-up adds no punctuation where it is unsure a phrase ends (the 1932 error).
+
+Offline checks: self-test ok; 52-row dry run with 0 row errors; all 52 rows plus 2 made-up instruction-like transcripts traced through the graph (216 calls): transcript never in a system message, no Hausa guesses passed on. This shows where the text goes, not that DeepSeek obeys the rule: the paid run needs a few made-up instruction-like transcripts too.
+
+**Next: a run on fresh sentences (needs the owner's go for the spend).** English: 324 already-scored Whisper-base sentences are unused. Hausa: about 26 new FLEURS clips must first go through the phone's speech model. Keep the old prompts (commit `06a4489`) as a comparison on the same fresh sentences, otherwise a change cannot be told from a change of sentences.
+
+**Prompt and LangGraph review of `spike-2026-12-22a` (22 Dec, Claude's reading of `spike.py`; fixes above):** the trial runs as a LangGraph graph (clean-up and mistake finder in parallel, then a fixed route by language to translator or polisher, then checker). It is a fixed workflow, not agents choosing their own steps, and it is not in the app. Every helper gets one short shared system message; its own task goes in the user message. All 208 calls in the second run returned usable JSON. Weak points:
 - **Wrong hints are passed on:** the mistake finder's suggestions match the reference word only 38% of the time in Hausa (43 of 112), yet go to the translator as "maybe: ...". In 1804 clean-up kept "heti", but the mistake finder suggested "HIV" and the translator wrote it unmarked. Same pattern in 1821 ("gwakwalbwa", brain -> "gwamnati", government).
 - **Checker rule 2 is too broad** ("rests on a doubtful word but is stated as fact"), which fits the warnings on right sentences.
 - **Transcript text is not fenced off as data:** no prompt says to ignore instructions that appear inside a transcript. Fix before real recordings.

@@ -3,12 +3,14 @@
 Trial for the DeepSeek helper team that is part of the first release (`DECISIONS.md` §15,
 plan `.agent/T60-ai-helper-plan.md`). **Laptop script only. Public data only. No app code.**
 Its job is to tune the helpers' instructions on measured numbers before the server is built.
-The script runs the helper team on Hausa and English rows. Two designs have been run against
+The script runs the helper team on Hausa and English rows. The current prompts (`spike-2026-12-22b`, one system
+message per helper, transcript only as JSON data in the user message) have been checked offline
+only, **not yet run against DeepSeek**. Two earlier designs have been run against
 DeepSeek on the same 52 sentences (results and reading in `STATE.md`):
 
 - `team-52` (prompts `spike-2026-12-21b`, script at commit `b50035f`): polisher for both languages
   and one retry after the checker.
-- `team2-ha` + `team2-en` (prompts `spike-2026-12-22a`, the current script): the order below. The
+- `team2-ha` + `team2-en` (prompts `spike-2026-12-22a`, script at commit `06a4489`): the order below. The
   prompts were revised after reading `team-52` on these same sentences, so any gain is measured on
   **tuning data** and needs a fresh sample to confirm it.
 
@@ -65,8 +67,8 @@ $py = ".local\saurara-agent-spike\venv\Scripts\python.exe"
 & $py evaluation/agent-spike/spike.py --dry-run --run-name dry     # offline fake model, $0
 # real run: DEEPSEEK_API_KEY must be in the environment (never commit it; never in a file)
 # the two languages can run side by side; the caps add up
-& $py evaluation/agent-spike/spike.py --run-name team2-ha --language ha --max-usd 0.38
-& $py evaluation/agent-spike/spike.py --run-name team2-en --language en --max-usd 0.10
+& $py evaluation/agent-spike/spike.py --run-name <new-name>-ha --language ha --max-usd <cap>
+& $py evaluation/agent-spike/spike.py --run-name <new-name>-en --language en --max-usd <cap>
 ```
 
 `--max-usd` is required for a real run. It is a **soft** cap: before each row the script checks
