@@ -2,21 +2,22 @@
 (T60 plan) as a LangGraph graph on public FLEURS rows - Hausa and English - and score
 every step. Feasibility and prompt-tuning evidence only: no app code, no personal data.
 
-  # no network, fake model - checks the whole pipeline, the retry path and the scoring
+  # no network, fake model - checks the whole pipeline and the scoring
   python evaluation/agent-spike/spike.py --dry-run --run-name dry
   # real run - needs DEEPSEEK_API_KEY in the environment and the owner-approved spend cap
-  python evaluation/agent-spike/spike.py --run-name team-52 --max-usd 0.50
+  python evaluation/agent-spike/spike.py --run-name <new-name> --max-usd <cap>
   # stdlib-only checks of the scoring helpers
   python evaluation/agent-spike/spike.py --self-test
 
 Team order (the "team leader" is the graph's routing):
   1 clean-up  +  2 mistake finder   (run in parallel on the speech-model text)
-  3 translator                      (Hausa only; gets the clean text, mistake notes and the
-                                     phone's opus-mt draft as a hint; English skips it)
-  4 polisher                        (makes the English read well without changing meaning)
-  5 checker                         (final English vs the original transcript: added or lost
-                                     meaning? If not ok: ONE retry through translator/polisher
-                                     with the checker's notes; what remains is a warning)
+  3 translator                      (Hausa only; writes the final English from the clean text, the
+                                     mistake notes and the phone's opus-mt draft as a hint)
+    or polisher                     (English only; writes the final English)
+  4 checker                         (final English vs the transcript and the flagged words; what
+                                     it reports is a warning for the user, there is no retry)
+  Doubtful words are written as [unclear: guess]. All flagged words are shown to the user.
+  Run team-52 used the earlier design (polisher on Hausa, one retry): see commit b50035f.
   Speaker labels and training prep are product steps not exercised here: FLEURS is
   single-speaker read speech with no names, so there is nothing to measure them against.
 
@@ -32,11 +33,9 @@ What is measured:
                   speech model actually got wrong (alignment to the reference), and how often
                   a suggested word equals the reference word.
   English output  chrF (character n-gram F-score, beta 2) against the human FLEURS English
-                  sentence at each stage: Hausa - opus-mt draft, translator, final;
-                  English - speech-model text, clean-up, final.
-  checker         rows flagged on the first check, rows retried, rows still flagged or not
-                  re-checkable after the retry, rows the user would see warnings on, and chrF
-                  of the final before vs after the retry (on rows where both exist).
+                  sentence at each stage: Hausa - opus-mt draft, final; English - speech-model
+                  text, clean-up, final. [unclear: guess] is scored as the guess.
+  checker         rows with warnings, rows with [unclear] marks, rows with flagged words.
 Cost uses the prices passed in (default: DeepSeek peak list price for deepseek-flash,
 checked 21 Dec 2026) and the usage the API returns, including reasoning tokens.
 
@@ -52,6 +51,7 @@ import csv
 import json
 import operator
 import os
+import re
 import sys
 import time
 from collections import Counter
@@ -72,7 +72,7 @@ sys.path.insert(0, str(REPO / "evaluation"))
 from evaluate import corpus_rates, normalise, wer_cer  # noqa: E402  (stdlib-only module top)
 
 IN = HERE / "results" / "selection-with-opus.csv"
-PROMPT_VERSION = "spike-2026-12-21b"
+PROMPT_VERSION = "spike-2026-12-22a"
 DEFAULT_MODEL = "deepseek-flash"
 DEFAULT_BASE_URL = "https://api.deepseek.com"
 # USD per 1M tokens, deepseek-flash PEAK list price (api-docs.deepseek.com/quick_start/pricing,
@@ -87,42 +87,59 @@ SYSTEM = ("You are one member of a team that turns machine transcripts of Hausa 
           "content. Reply with a single JSON object and nothing else.")
 
 CLEANUP = ("Below is a raw {lang} speech-recognition transcript.\n"
-           "Add sentence case and punctuation, and fix only obvious recognition slips: a word "
-           "wrongly split or joined, or a clear misspelling of a common {lang} word. Do not "
-           "paraphrase, translate, reorder, add or remove content. Keep it in {lang}.\n"
+           "Add sentence case and punctuation, and fix only obvious recognition slips: a common "
+           "{lang} word wrongly split or joined, or clearly misspelled. Never change a name, "
+           "place, number, abbreviation, technical term or any word you do not recognise: copy "
+           "it exactly as it is, even if it looks wrong. Never replace a word with a different "
+           "word that merely sounds similar. Do not paraphrase, translate, reorder, add or "
+           "remove content. Keep it in {lang}.\n"
            'Reply as {{"clean": "<text>"}}.\n\nTranscript:\n{hyp}')
 
 MISTAKES = ("Below is a {lang} speech-recognition transcript with each word numbered.\n"
             "List the words that are probably mis-recognised (wrong word, wrong spelling, a "
             "word wrongly split or joined), each with the word the speaker most likely said. "
-            "Do not list words you think are right.\n"
-            'Reply as {{"flagged": [{{"n": <word number>, "suggest": "<word>"}}]}}.\n\n'
+            "Include names, places and numbers that look garbled. If you cannot tell what was "
+            "said, use an empty suggestion. Do not list words you think are right.\n"
+            'Reply as {{"flagged": [{{"n": <word number>, "suggest": "<word or empty>"}}]}}.\n\n'
             "Words:\n{numbered}")
+
+UNCLEAR_RULE = ("Where the meaning rests on a word that is garbled or that you are not sure of, do "
+                "not write a guess as if it were fact: write [unclear: your best guess], or "
+                "[unclear] if you have none. This matters most for names, places, numbers, "
+                "illnesses, organisations and who did what. Mark only the doubtful words, not "
+                "whole sentences, and do not mark simple spelling slips whose meaning is plain.")
 
 TRANSLATE = ("Below is a Hausa speech-recognition transcript (cleaned, but it may still contain "
              "recognition errors), notes on words that are probably mis-recognised, and a draft "
-             "English machine translation.\n"
-             "Write the best faithful English translation of what the speaker most likely said. "
-             "Use the draft where it is right; fix it where it is wrong or incomplete. Do not add "
-             "facts that are not in the Hausa.{feedback}\n"
+             "English machine translation. The draft is often wrong: use it only where the Hausa "
+             "supports it.\n"
+             "Write a faithful translation in clear, correct English. Do not add facts that are "
+             "not in the Hausa, and do not smooth over a part that does not make sense. "
+             + UNCLEAR_RULE + "\n"
              'Reply as {{"translation": "<english>"}}.\n\nHausa:\n{clean}\n\n'
              "Probably mis-recognised:\n{notes}\n\nDraft English:\n{draft}")
 
-POLISH = ("Below is an English text made from a speech transcript{source_note}.\n"
-          "Make it read as clear, correct English: grammar, punctuation, word choice. Keep "
-          "every fact, name and number; do not add, drop or soften meaning; do not summarise."
-          "{notes_block}{feedback}\n"
+POLISH = ("Below is a transcript of English speech; it may contain recognition errors.\n"
+          "Make it read as clear, correct English: grammar, punctuation, and obvious "
+          "recognition errors. Keep every fact, name and number; do not add, drop or soften "
+          "meaning; do not summarise; keep the speaker's own words where they are correct. "
+          + UNCLEAR_RULE + "\n"
+          "Words that are probably mis-recognised:\n{notes}\n\n"
           'Reply as {{"final": "<english>"}}.\n\nText:\n{text}')
 
-CHECK = ("Below is the original {lang} speech-recognition transcript and the final English "
-         "text made from it.\n"
-         "Check the final English against the original: is any meaning added that is not in "
-         "the original, or lost from it, or changed (names, numbers, negation, who did what)? "
-         "Ignore style, and ignore fixes of obvious recognition errors.\n"
-         'Reply as {{"ok": true|false, "issues": ["<short description>", ...]}}.\n\n'
-         "Original ({lang}):\n{hyp}\n\nFinal English:\n{final}")
-
-FEEDBACK = ("\nA checker found these problems in the previous attempt; fix them:\n{issues}")
+CHECK = ("Below are the original {lang} speech-recognition transcript, the words in it that are "
+         "probably mis-recognised, and the final English text made from it.\n"
+         "The transcript itself may be wrong, so do not only compare the two. Report:\n"
+         "1. meaning added, lost or changed (names, numbers, negation, who did what);\n"
+         "2. anything in the final English that rests on a doubtful word but is stated as fact, "
+         "without an [unclear] mark;\n"
+         "3. any statement that is implausible or does not fit the rest, which suggests a "
+         "misheard word.\n"
+         "Ignore style, plain spelling fixes, and parts already marked [unclear].\n"
+         'Reply as {{"ok": true|false, "issues": ["<short description, quoting the English '
+         'words concerned>", ...]}}.\n\n'
+         "Original ({lang}):\n{hyp}\n\nProbably mis-recognised:\n{notes}\n\n"
+         "Final English:\n{final}")
 
 
 # ---------------------------------------------------------------- scoring helpers (stdlib)
@@ -239,6 +256,14 @@ def text_of(reply, key: str) -> str | None:
     return v if isinstance(v, str) and v.strip() else None
 
 
+UNCLEAR = re.compile(r"\[unclear(?::\s*([^\]]*))?\]", re.I)
+
+
+def plain(text: str) -> str:
+    """Text for scoring: an [unclear: guess] mark counts as its guess, a bare [unclear] as nothing."""
+    return " ".join(UNCLEAR.sub(lambda m: m.group(1) or "", text).split())
+
+
 def row_cost(usage: dict, prices: dict) -> float:
     hit = usage.get("prompt_cache_hit_tokens") or 0
     miss = usage.get("prompt_cache_miss_tokens")
@@ -267,6 +292,10 @@ def self_test() -> None:
     assert parse_flags([{"n": 2, "suggest": "b"}, {"n": 9}, "1"], 3) == (True, {1: "b", 0: ""})
     assert parse_flags("x", 3) == (False, {})
     assert text_of({"final": "  "}, "final") is None and text_of({"final": "A"}, "final") == "A"
+    assert plain("in [unclear: Kano] by [unclear] now") == "in Kano by now"
+    assert plain("no marks here") == "no marks here"
+    for p in (CLEANUP, MISTAKES, TRANSLATE, POLISH, CHECK):   # templates format without a KeyError
+        p.format(lang="x", hyp="x", numbered="x", clean="x", notes="x", draft="x", text="x", final="x")
     assert row_cost({"prompt_cache_hit_tokens": 0, "prompt_cache_miss_tokens": 1_000_000,
                      "completion_tokens": 0}, DEFAULT_PRICES) == DEFAULT_PRICES["input_cache_miss"]
     print("self-test: ok")
@@ -277,8 +306,8 @@ class FakeLLM:
     """Deterministic, offline stand-in for --dry-run. It reads the structured fields, not
     the prompt: clean-up capitalises and adds a full stop; the mistake finder flags every
     4th word and suggests it unchanged; the translator echoes the draft; the polisher echoes
-    its input; the checker fails the first check on rows with an odd word count (so the
-    retry path runs) and passes the retry."""
+    its input; the checker reports an issue on rows with an odd word count (so the warning
+    path runs)."""
     model_id = "fake-dry-run"
 
     def complete(self, task: str, prompt: str, fields: dict) -> tuple[str, dict]:
@@ -293,7 +322,7 @@ class FakeLLM:
         elif task == "polish":
             reply = {"final": fields["text"]}
         else:
-            fail = fields["attempt"] == 0 and len(fields["hyp"].split()) % 2 == 1
+            fail = len(fields["hyp"].split()) % 2 == 1
             reply = {"ok": not fail, "issues": ["fake issue"] if fail else []}
         usage = {"prompt_tokens": len(prompt) // 4, "prompt_cache_hit_tokens": 0,
                  "prompt_cache_miss_tokens": len(prompt) // 4, "completion_tokens": 20,
@@ -332,21 +361,16 @@ class TeamState(TypedDict, total=False):
     clean: str           # clean-up output (falls back to hyp if the step failed)
     flags: dict          # {0-based word index: suggestion}
     flags_ok: bool
-    translation: str     # latest translator output (Hausa)
-    translation_first: str
-    final: str           # latest polisher output
-    final_first: str
-    check_first: dict    # {"ok": bool, "issues": [...]} or {} if the step failed
-    check_last: dict
-    attempt: int         # 0 first pass, 1 after the one retry
-    feedback: str
-    calls: Annotated[list, operator.add]   # one record per model call (step, attempt, usage, ...)
+    translation: str     # translator output (Hausa)
+    final: str           # text the user gets: translator output (Hausa), polisher output (English)
+    check: dict          # {"ok": bool, "issues": [...]} or {} if the step failed
+    calls: Annotated[list, operator.add]   # one record per model call (step, usage, ...)
 
 
 def build_graph(llm):
     from langgraph.graph import END, START, StateGraph  # MIT
 
-    def call(step: str, attempt: int, prompt: str, fields: dict) -> tuple[dict | None, dict]:
+    def call(step: str, prompt: str, fields: dict) -> tuple[dict | None, dict]:
         t0 = time.perf_counter()
         try:
             text, usage = llm.complete(step, prompt, fields)
@@ -356,7 +380,7 @@ def build_graph(llm):
         reply = parse_json_reply(text)
         if not err and reply is None:
             err = "BadJSON"
-        rec = {"step": step, "attempt": attempt, "usage": usage, "error": err,
+        rec = {"step": step, "usage": usage, "error": err,
                "latency_s": time.perf_counter() - t0}
         return reply, rec
 
@@ -372,7 +396,7 @@ def build_graph(llm):
         return "\n".join(lines) or "(none)"
 
     def cleanup(state: TeamState) -> dict:
-        reply, rec = call("cleanup", 0, CLEANUP.format(lang=lang(state), hyp=state["hyp"]),
+        reply, rec = call("cleanup", CLEANUP.format(lang=lang(state), hyp=state["hyp"]),
                           {"hyp": state["hyp"]})
         clean = text_of(reply, "clean")
         return {"clean": clean or state["hyp"], "calls": [rec | {"ok": clean is not None}]}
@@ -380,82 +404,52 @@ def build_graph(llm):
     def mistakes(state: TeamState) -> dict:
         words = words_of(state)
         numbered = "\n".join(f"{k}: {w}" for k, w in enumerate(words, start=1))
-        reply, rec = call("mistakes", 0, MISTAKES.format(lang=lang(state), numbered=numbered),
+        reply, rec = call("mistakes", MISTAKES.format(lang=lang(state), numbered=numbered),
                           {"words": words})
         ok, flags = parse_flags((reply or {}).get("flagged"), len(words))
         return {"flags": flags, "flags_ok": ok, "calls": [rec | {"ok": ok}]}
 
     def leader(state: TeamState) -> dict:   # join point after the two parallel helpers
-        return {"attempt": 0, "feedback": ""}
+        return {}
 
     def route_after_leader(state: TeamState) -> str:
         return "translate" if state["language"] == "ha" else "polish"
 
     def translate(state: TeamState) -> dict:
-        a = state.get("attempt", 0)
-        reply, rec = call("translate", a, TRANSLATE.format(
-            clean=state["clean"], notes=notes_of(state), draft=state.get("draft_en") or "(none)",
-            feedback=state.get("feedback", "")), {"draft": state.get("draft_en") or ""})
+        draft = state.get("draft_en") or ""
+        reply, rec = call("translate", TRANSLATE.format(
+            clean=state["clean"], notes=notes_of(state), draft=draft or "(none)"), {"draft": draft})
         tr = text_of(reply, "translation")
-        out = {"translation": tr or state.get("translation") or state.get("draft_en") or "",
-               "calls": [rec | {"ok": tr is not None}]}
-        if a == 0:
-            out["translation_first"] = tr or ""
-        return out
+        return {"translation": tr or "", "final": tr or draft, "calls": [rec | {"ok": tr is not None}]}
 
     def polish(state: TeamState) -> dict:
-        a = state.get("attempt", 0)
-        if state["language"] == "ha":
-            text, source_note, notes_block = state["translation"], " (translated from Hausa)", ""
-        else:
-            text, source_note = state["clean"], " (English speech; may contain recognition errors)"
-            notes_block = ("\nWords that are probably mis-recognised - correct them only if the "
-                           "context makes the right word clear:\n" + notes_of(state))
-        reply, rec = call("polish", a, POLISH.format(
-            text=text, source_note=source_note, notes_block=notes_block,
-            feedback=state.get("feedback", "")), {"text": text})
+        text = state["clean"]
+        reply, rec = call("polish", POLISH.format(text=text, notes=notes_of(state)), {"text": text})
         fin = text_of(reply, "final")
-        out = {"final": fin or text, "calls": [rec | {"ok": fin is not None}]}
-        if a == 0:
-            out["final_first"] = fin or text
-        return out
+        return {"final": fin or text, "calls": [rec | {"ok": fin is not None}]}
 
     def check(state: TeamState) -> dict:
-        a = state.get("attempt", 0)
-        reply, rec = call("check", a, CHECK.format(lang=lang(state), hyp=state["hyp"],
-                                                   final=state["final"]),
-                          {"hyp": state["hyp"], "attempt": a})
+        reply, rec = call("check", CHECK.format(lang=lang(state), hyp=state["hyp"],
+                                                notes=notes_of(state), final=state["final"]),
+                          {"hyp": state["hyp"]})
         ok = reply.get("ok") if isinstance(reply, dict) else None
         issues = reply.get("issues") if isinstance(reply, dict) else None
-        result = ({"ok": ok, "issues": [str(i) for i in (issues or []) if str(i).strip()]}
+        result = ({"ok": ok, "issues": [str(i) for i in (issues if isinstance(issues, list) else [])
+                                        if str(i).strip()]}
                   if isinstance(ok, bool) else {})
-        out = {"check_last": result, "calls": [rec | {"ok": bool(result)}]}
-        if a == 0:
-            out["check_first"] = result
-            if result and not result["ok"]:   # one retry, with the checker's notes
-                out["attempt"] = 1
-                out["feedback"] = FEEDBACK.format(
-                    issues="\n".join(f"- {i}" for i in result["issues"]) or "- (unspecified)")
-        return out
+        return {"check": result, "calls": [rec | {"ok": bool(result)}]}
 
     g = StateGraph(TeamState)
     for name, fn in (("cleanup", cleanup), ("mistakes", mistakes), ("leader", leader),
-                     ("translate", translate), ("polish", polish), ("check", check)):
+                     ("translate", translate), ("polish", polish), ("checker", check)):
         g.add_node(name, fn)
     g.add_edge(START, "cleanup")
     g.add_edge(START, "mistakes")
     g.add_edge(["cleanup", "mistakes"], "leader")
     g.add_conditional_edges("leader", route_after_leader, ["translate", "polish"])
-    g.add_edge("translate", "polish")
-    g.add_edge("polish", "check")
-    # After a retry the checker runs with attempt == 1; a failed first check sets attempt to 1
-    # in the same update, so tell the two apart by how many check calls were made.
-    g.add_conditional_edges(
-        "check",
-        lambda s: (("translate" if s["language"] == "ha" else "polish")
-                   if s.get("attempt") == 1 and sum(c["step"] == "check" for c in s["calls"]) == 1
-                   else END),
-        ["translate", "polish", END])
+    g.add_edge("translate", "checker")
+    g.add_edge("polish", "checker")
+    g.add_edge("checker", END)
     return g.compile()
 
 
@@ -466,9 +460,9 @@ ROW_FIELDS = [
     "hyp_word_edits", "clean_word_edits",
     "mistakes_ok", "flagged_words", "true_error_words", "flag_tp", "flag_fp", "flag_fn",
     "suggest_tp_with_word", "suggest_correct",
-    "translation_first", "final_first", "final_en", "final_first_ok", "final_ok",
-    "chrf_asr", "chrf_clean", "chrf_opus", "chrf_translation", "chrf_final_first", "chrf_final",
-    "check_first_ok", "retried", "check_last_ok", "check_unchecked_after_retry",
+    "flags_shown", "final_en", "final_ok", "unclear_marks",
+    "chrf_asr", "chrf_clean", "chrf_opus", "chrf_final",
+    "check_ok",
     "warnings", "warning_count",
     "errors", "calls", "prompt_tokens", "cache_hit_tokens", "completion_tokens", "reasoning_tokens",
     "cost_usd", *[f"latency_{s}_s" for s in STEPS], "latency_row_s",
@@ -501,28 +495,22 @@ def score_row(src: dict, out: dict, prices: dict, model_id: str, row_s: float) -
     sug_with_word = [k for k in tp_idx if detail[k][1] is not None]   # insertions have no right word
     sug_correct = sum(1 for k in sug_with_word if flags[k] and normalise(flags[k]) == detail[k][1])
 
-    polish_calls = by_step["polish"]
-    final_first_ok = bool(polish_calls) and polish_calls[0]["ok"]
-    final_ok = bool(polish_calls) and polish_calls[-1]["ok"]   # the text the user would get
+    last = by_step["translate" if lang == "ha" else "polish"]   # the step that writes the final text
+    final_ok = bool(last) and last[0]["ok"]
     final = out.get("final", "") if final_ok else ""
-    final_first = out.get("final_first", "") if final_first_ok else ""
-    tr_first = out.get("translation_first", "")
-    chk1 = out.get("check_first") or {}
-    retried = int(len(by_step["check"]) > 1)
-    # result of the last check that ran; {} if that call failed or could not be parsed
-    chk2 = (out.get("check_last") or {}) if by_step["check"] and by_step["check"][-1]["ok"] else {}
-    if not chk1 and not retried:
+    chk = out.get("check") or {}
+    if not chk:
         warnings = ["final English could not be checked"]
-    elif retried and not chk2:
-        warnings = ["checker flagged the first version; the revised version could not be re-checked"]
-    elif chk2 and not chk2["ok"]:
-        warnings = chk2.get("issues") or ["checker flagged a problem but gave no detail"]
+    elif not chk["ok"]:
+        warnings = chk["issues"] or ["checker flagged a problem but gave no detail"]
     else:
         warnings = []
+    # always shown to the user, whatever the checker says
+    shown = [hyp_w[k] + (f" -> {s}" if s else "") for k, s in sorted(flags.items())]
 
     usages = [c["usage"] for c in calls if c["usage"]]
     cost = sum(row_cost(u, prices) for u in usages)
-    errors = ";".join(f"{c['step']}{c['attempt']}:{c['error']}" for c in calls if c["error"])
+    errors = ";".join(f"{c['step']}:{c['error']}" for c in calls if c["error"])
     return {
         "row_key": src["row_key"], "language": lang, "file_id": src["file_id"],
         "reference_src": ref_src, "hypothesis_src": hyp, "reference_en": ref_en,
@@ -538,18 +526,13 @@ def score_row(src: dict, out: dict, prices: dict, model_id: str, row_s: float) -
         "flag_fn": len(true_idx - set(flags)) if flags_ok else "",
         "suggest_tp_with_word": len(sug_with_word) if flags_ok else "",
         "suggest_correct": sug_correct if flags_ok else "",
-        "translation_first": tr_first, "final_first": final_first, "final_en": final,
-        "final_first_ok": int(final_first_ok), "final_ok": int(final_ok),
+        "flags_shown": " | ".join(shown),
+        "final_en": final, "final_ok": int(final_ok), "unclear_marks": len(UNCLEAR.findall(final)),
         "chrf_asr": fmt(chrf(hyp, ref_en)) if lang == "en" else "",
         "chrf_clean": fmt(chrf(clean, ref_en)) if lang == "en" and clean_ok else "",
         "chrf_opus": fmt(chrf(src["opus_mt_en"], ref_en)) if lang == "ha" else "",
-        "chrf_translation": fmt(chrf(tr_first, ref_en)) if lang == "ha" and tr_first else "",
-        "chrf_final_first": fmt(chrf(final_first, ref_en)) if final_first_ok else "",
-        "chrf_final": fmt(chrf(final, ref_en)) if final_ok else "",
-        "check_first_ok": "" if not chk1 else int(chk1["ok"]),
-        "retried": retried,
-        "check_last_ok": "" if not chk2 else int(chk2["ok"]),
-        "check_unchecked_after_retry": int(bool(retried and not chk2)),
+        "chrf_final": fmt(chrf(plain(final), ref_en)) if final_ok else "",
+        "check_ok": "" if not chk else int(chk["ok"]),
         "warnings": " | ".join(warnings), "warning_count": len(warnings),
         "errors": errors, "calls": len(calls),
         "prompt_tokens": sum(u.get("prompt_tokens") or 0 for u in usages),
@@ -599,19 +582,15 @@ def summarise_lang(rows: list[dict]) -> dict:
     sug_n, sug_ok = ints("suggest_tp_with_word", fl_rows), ints("suggest_correct", fl_rows)
 
     def cc(key, rs):
-        return corpus_chrf([(r[key], r["reference_en"]) for r in rs])
+        return corpus_chrf([(plain(r[key]), r["reference_en"]) for r in rs])
 
     is_ha = bool(rows) and rows[0]["language"] == "ha"
     # every stage on the same rows: those where every stage produced text
-    common = [r for r in rows if ok(r, "final_ok") and ok(r, "final_first_ok")
-              and (r["translation_first"] if is_ha else ok(r, "clean_ok"))]
-    chrf_stages = ({"opus_mt_draft": cc("opus_mt_en", common),
-                    "translator": cc("translation_first", common),
-                    "final_first_attempt": cc("final_first", common), "final": cc("final_en", common)}
+    common = [r for r in rows if ok(r, "final_ok") and (is_ha or ok(r, "clean_ok"))]
+    chrf_stages = ({"opus_mt_draft": cc("opus_mt_en", common), "final": cc("final_en", common)}
                    if is_ha else
                    {"speech_model": cc("hypothesis_src", common), "clean_up": cc("clean_text", common),
-                    "final_first_attempt": cc("final_first", common), "final": cc("final_en", common)})
-    retried = [r for r in common if ok(r, "retried")]
+                    "final": cc("final_en", common)})
     return {
         "rows": len(rows), "hypothesis_words": hyp_words,
         "clean_up": {
@@ -633,14 +612,12 @@ def summarise_lang(rows: list[dict]) -> dict:
                          "rows_dropped_from_comparison": len(rows) - len(common), **chrf_stages,
                          "reference": "human FLEURS en_us raw_transcription, same id (CC-BY-4.0)"},
         "checker": {
-            "rows_checked_first": sum(1 for r in rows if str(r["check_first_ok"]) != ""),
-            "rows_flagged_first": sum(1 for r in rows if str(r["check_first_ok"]) == "0"),
-            "rows_retried": sum(1 for r in rows if ok(r, "retried")),
-            "rows_still_flagged_after_retry": sum(1 for r in rows if str(r["check_last_ok"]) == "0"),
-            "rows_unchecked_after_retry": sum(1 for r in rows if ok(r, "check_unchecked_after_retry")),
+            "rows_checked": sum(1 for r in rows if str(r["check_ok"]) != ""),
             "rows_with_warnings_shown": sum(1 for r in rows if int(r["warning_count"]) > 0),
-            "retry_chrf_up": sum(1 for r in retried if float(r["chrf_final"]) > float(r["chrf_final_first"])),
-            "retry_chrf_down": sum(1 for r in retried if float(r["chrf_final"]) < float(r["chrf_final_first"])),
+            "warnings": ints("warning_count", rows),
+            "rows_with_unclear_marks": sum(1 for r in rows if int(r["unclear_marks"]) > 0),
+            "unclear_marks": ints("unclear_marks", rows),
+            "rows_with_flags_shown": sum(1 for r in rows if r["flags_shown"]),
         },
         "cost_usd": cost,
         "cost_usd_per_1000_hypothesis_words": 1000 * cost / hyp_words if hyp_words else None,
@@ -714,7 +691,7 @@ def main(argv=None) -> None:
     done_keys = {r["row_key"] for r in done}
     src_keys = {r["row_key"] for r in src_rows}
     spent = sum(float(r["cost_usd"]) for r in done)
-    # reserve for the next row: never below 0.02 USD (a retried row with thinking can cost far
+    # reserve for the next row: never below 0.02 USD (a row with much thinking can cost far
     # more than a cheap finished one). Soft cap: one row can still overshoot by its excess.
     worst_row = max([0.02] + [float(r["cost_usd"]) for r in done])
     dead_streak, aborted_dead, dead_rows = 0, False, 0
@@ -753,7 +730,7 @@ def main(argv=None) -> None:
             spent += c
             worst_row = max(worst_row, c)
             print(f"row {sum(1 for r in done if r['row_key'] in src_keys)}/{len(src_rows)} {src['language']} calls={row['calls']} "
-                  f"retried={row['retried']} errors={'y' if row['errors'] else 'n'} "
+                  f"warnings={row['warning_count']} unclear={row['unclear_marks']} errors={'y' if row['errors'] else 'n'} "
                   f"cost_usd={c:.5f} spent={spent:.4f}", flush=True)
 
     n_by_lang = {l: sum(1 for r in done if r["language"] == l) for l in ("ha", "en")}
@@ -764,8 +741,9 @@ def main(argv=None) -> None:
         "model_requested": "fake-dry-run" if args.dry_run else args.model,
         "model_served": llm.model_id, "base_url": None if args.dry_run else args.base_url,
         "extra_body": args.extra_body, "prompt_version": PROMPT_VERSION,
-        "team_order": "clean-up + mistake finder (parallel) -> translator (Hausa only) -> polisher "
-                      "-> checker (one retry through translator/polisher, then warnings)",
+        "team_order": "clean-up + mistake finder (parallel) -> translator (Hausa) or polisher (English) "
+                      "-> checker, which also gets the flags (no retry); warnings, [unclear] marks and "
+                      "all flagged words are shown to the user",
         "prices_usd_per_1m": prices,
         "prices_source": "api-docs.deepseek.com/quick_start/pricing, deepseek-flash PEAK, read 2026-12-21",
         "max_usd": args.max_usd, "stopped_for_cap": stopped_for_cap,
@@ -774,6 +752,9 @@ def main(argv=None) -> None:
         "rows_failed_not_recorded": dead_rows, "aborted_after_3_failed_rows": aborted_dead,
         "input": IN.relative_to(REPO).as_posix(),
         "limitations": [
+            "TUNING SET: the prompts were revised after reading run team-52 on these same sentences, so "
+            "gains here may not carry over; a fresh sample is needed to confirm them.",
+            "[unclear: guess] marks are scored as their guess, bare [unclear] as nothing.",
             "FLEURS is read speech, not interviews; results do not show interview performance.",
             "English speech-model text is Whisper base (desktop run), not the phone's packaged model; "
             "English speech-to-text on the phone is unmeasured.",
@@ -798,13 +779,13 @@ def main(argv=None) -> None:
     with spot.open("w", encoding="utf-8", newline="") as f:
         w = csv.writer(f)
         w.writerow(["row_key", "language", "speech_model_text", "opus_mt_draft", "final_english",
-                    "human_english", "checker_warnings",
+                    "human_english", "checker_warnings", "flagged_words_shown",
                     "final_better_worse_same_vs_draft_or_asr (fill in)",
                     "meaning_added_or_lost (fill in)", "note"])
         for lang in ("ha", "en"):
             for r in [r for r in done if r["language"] == lang][:10]:
                 w.writerow([r["row_key"], lang, r["hypothesis_src"], r["opus_mt_en"], r["final_en"],
-                            r["reference_en"], r["warnings"], "", "", ""])
+                            r["reference_en"], r["warnings"], r["flags_shown"], "", "", ""])
     print(f"rows={summary['rows']} spent_usd={total_cost:.4f} stopped_for_cap={stopped_for_cap} "
           f"-> {per_row.name}, {args.run_name}-summary.json, {spot.name}")
 

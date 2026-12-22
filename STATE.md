@@ -10,9 +10,48 @@
 
 **Open issue — near-empty parts:** in the 70 s English test (separate clips joined together), one 15.7 s part holding a very quiet clip followed by a loud one returned almost nothing. The loud clip alone scored 2 word errors in 20, at any overall volume (9 clips tried); evening out the volume helped only partly. Cause unknown; untested on real interviews, where near and far speakers may trigger it. The app flags parts with under 3 letters per second. Probe scripts: `.local/browser-test/`.
 
-**Not built:** helper team connection (no server; the app makes no DeepSeek call), contract 1.1, edit log for the final copy, speaker labels, training upload, native plugin wiring in `engine.js`. **Needs the owner:** sign-off on the consent wording (Hausa is a draft and unreviewed) before any real recording; look and feel of the screens; a try with a real microphone. **DeepSeek trial:** done, see next section; the "not yet said go" text further down is superseded.
+**Not built:** helper team connection (no server; the app makes no DeepSeek call), contract 1.1, edit log for the final copy, speaker labels, training upload, native plugin wiring in `engine.js`. **Needs the owner:** sign-off on the consent wording (Hausa is a draft and unreviewed) before any real recording; look and feel of the screens; a try with a real microphone. **DeepSeek trial:** two runs done, see the next two sections; the "not yet said go" text further down is superseded.
 
-## DeepSeek trial `team-52` — 22 December 2026: complete, not ready to use on real transcripts
+## DeepSeek trial, second run `team2-ha` + `team2-en` — 22 December 2026: doubts now visible, Hausa English still not reliable
+
+Source: `evaluation/agent-spike/results/team2-{ha,en}-{summary.json,per-row.csv}`, made by `spike.py --run-name team2-ha --language ha --max-usd 0.38` and `--run-name team2-en --language en --max-usd 0.10` (prompts `spike-2026-12-22a`). 52 of 52 rows, no errors, 0.3093 USD at peak list price (Hausa 0.2476, English 0.0617). WER, precision, recall and chrF were recomputed from the CSVs with separate code and match.
+
+**Changes from `team-52`:** clean-up may not change names, numbers or unfamiliar words; doubtful words written `[unclear: guess]`; the checker gets the flagged words; no polisher for Hausa; no retry. All were changed together, so no effect can be pinned on one change.
+
+| | Hausa `team-52` -> now | English `team-52` -> now |
+|---|---|---|
+| Source word errors after clean-up (before: 32.9% / 15.1%) | 24.7% -> 27.5% | 12.3% -> 15.1% (clean-up changed no words) |
+| Mistake finder precision / recall | 0.81/0.62 -> 0.82/0.63 | 0.76/0.46 -> 0.80/0.55 |
+| Final English chrF (a marked word counts as its guess) | 46.9 -> 45.4 | 88.5 -> 89.6 |
+| Rows with a warning at the end | 0 -> 15 | 0 -> 6 |
+| Rows with an `[unclear]` mark | 1 -> 22 | 0 -> 13 |
+| Median seconds per row (max) | 43.9 (235.9) -> 43.3 (88.8) | 9.5 (56.6) -> 9.8 (37.8) |
+| USD per 1,000 words | 0.42 -> 0.38 | 0.13 -> 0.11 |
+
+**Reading the 26 Hausa finals against the human English (one reading by Claude, not a Hausa reader, not blind to the run):**
+
+| | Rows | With a mark or warning |
+|---|---|---|
+| About right (1696, 1766, 1826, 1833, 1906, 1956, 1991) | 7 | 6 |
+| Partly right | 11 | 9 |
+| Main meaning wrong (1801, 1804, 1811, 1821, 1853, 1884, 1900, 1936) | 8 | 8 |
+
+- **Better:** none of the 8 seriously wrong rows is silent any more; in `team-52` all 8 were. 1826 is fixed (no more "monkey"; the name is marked).
+- **Not better:** still 8 seriously wrong. Seven are the same rows as before; 1801 is newly wrong. 1804 still says "HIV infection" where the speaker said Haiti; the checker now warns about it.
+- **The signal is too broad:** 23 of 26 Hausa rows carry a mark or warning, including 6 of the 7 right ones, and all 26 have flagged words. It does not tell a user which sentences are safe. Many warnings only repeat that a word was flagged (1833, 1956).
+- **Silent or misplaced:** 1774 (credit cards missing, "near the sign") and 1922 are partly wrong with no mark. In 1932 "after the show began" became "after the moon began to appear", unmarked, while the warning is about hail, which is right.
+- **English:** 5 of the 6 warnings are on rows with a real problem; 1882 is a false alarm. 1694 still makes no sense (two words marked). 1759 has a wrong name with no mark.
+- **Limits:** same 52 sentences the prompts were revised on, so this is **tuning data** and gains need a fresh sample; small sample; read speech, not interviews; English input is Whisper base, not the phone model.
+
+**Reading of it:** prompts alone did not make the Hausa English reliable; about a third of the Hausa source words were misheard before the helpers saw them. Treat Hausa-to-English as a draft to check against the Hausa, never as a finished copy.
+
+**Recommended next (not started; needs the owner):**
+1. A Hausa-English reader rates `team2-ha-spot-check.csv` (10 rows).
+2. Stop tuning on these 52 sentences. Any further prompt change is tested on fresh sentences, which means new speech-model output (Colab) and a new spending go.
+3. If prompts are changed again: checker warns only about meaning errors and does not repeat flagged words; clean-up punctuation must not split phrases (1932).
+4. App wording: label the Hausa English copy "draft - check against the Hausa" and show flagged words beside the original.
+
+## DeepSeek trial, first run `team-52` — 22 December 2026: complete, not ready to use on real transcripts
 
 Source for every figure: `evaluation/agent-spike/results/team-52-summary.json` and `team-52-per-row.csv`, made by `spike.py --run-name team-52 --max-usd 0.50` (prompts `spike-2026-12-21b`). 52 of 52 rows, no errors, 0.3467 USD at peak list price. Rates and chrF were recomputed from the per-row CSV and match.
 
@@ -29,7 +68,7 @@ Source for every figure: `evaluation/agent-spike/results/team-52-summary.json` a
 - **Blocking: confident wrong English with no warning.** Reading the 26 Hausa finals against the human English (one reading by Claude, not a Hausa reader): about 8 right, 10 partly right, 8 with the main meaning wrong (ids 1804, 1811, 1821, 1826, 1853, 1884, 1900, 1936). Worst: in 1804 clean-up turned "heti" (Haiti) into "HIV", and the final says peacekeepers bring HIV infection. In 1826 a man named Gibson became "the monkey".
 - **Why the checker misses these:** it compares the final with the faulty speech text, and it showed no warning on any row. Yet the mistake finder had flagged at least one word in all 8 wrong rows, including "heti". Those flags are not shown to the user in this design.
 - **The polisher and the retry did not help on score:** Hausa translator 48.8 -> polished 47.3 -> after retry 46.9; English 89.1 -> 88.5 after retry.
-- **Next prompt round (new `PROMPT_VERSION` and run name, needs the owner's go for the spend):** clean-up may not change names or guess rare words; uncertain words become `[unclear: ...]` instead of a guess; the checker receives the flags; flags always reach the user; test dropping the polisher for Hausa and dropping the retry.
+- **Next prompt round (done, see the section above):** clean-up may not change names or guess rare words; uncertain words become `[unclear: ...]` instead of a guess; the checker receives the flags; flags always reach the user; test dropping the polisher for Hausa and dropping the retry.
 - **Limits:** small sample of read speech, not interviews; the English input is Whisper base, not the phone model; DeepSeek may know these public sentences (it restored athletes' names the speech model had garbled), so real interviews may do worse; `team-52-spot-check.csv` still needs a Hausa-English reader.
 
 ## Earlier state — 20 December 2026, evening: prototype build in progress
@@ -58,11 +97,11 @@ Source for every figure: `evaluation/agent-spike/results/team-52-summary.json` a
 - Whisper-base baseline (full, T42): English WER 0.1128, Hausa WER 1.5451 — comparison only; its export licence is `to check`.
 - `evaluation/colab-omnilingual.ipynb` was written (T54, partial) for a Colab run that was then dropped; its local dry-run failed and it was never run on Colab. Unverified.
 
-**DeepSeek helper team — in the first release (owner decisions 21 Dec 2026, `DECISIONS.md` §15; plan `.agent/T60-ai-helper-plan.md`):** product = record/upload → pick English/Hausa → transcribe on phone (locked original) → helper team on an owner-run server (clean-up, mistake finder, speaker suggestions, translator, polisher, checker; training prep for uploads) → editable final English copy → `.txt` download; optional consented upload of recording + corrected text. Docs updated 21 Dec (spec, decisions, AGENTS, README). Step 0 done (commit `bbd6b9e`). Step 1 trial in `evaluation/agent-spike/`: 26 Hausa sentences prepared with English references and opus-mt drafts; scoring self-test and offline dry run pass; owner approved a 0.50 USD cap but said **do not run the trial yet** (21 Dec, end of session). **No DeepSeek call has been made.**
+**DeepSeek helper team — in the first release (owner decisions 21 Dec 2026, `DECISIONS.md` §15; plan `.agent/T60-ai-helper-plan.md`):** product = record/upload → pick English/Hausa → transcribe on phone (locked original) → helper team on an owner-run server (clean-up, mistake finder, speaker suggestions, translator, polisher, checker; training prep for uploads) → editable final English copy → `.txt` download; optional consented upload of recording + corrected text. Docs updated 21 Dec (spec, decisions, AGENTS, README). Step 0 done (commit `bbd6b9e`). Step 1 trial in `evaluation/agent-spike/`: 26 Hausa sentences prepared with English references and opus-mt drafts; scoring self-test and offline dry run pass; owner approved a 0.50 USD cap but said **do not run the trial yet** (21 Dec, end of session). (Superseded 22 Dec: two runs done, see the top.)
 
 **Start of next session (21 Dec 2026, evening handoff):**
 1. Read `.agent/T60-ai-helper-plan.md` (plan of record, architecture diagram, build order) and `DECISIONS.md` §15.
-2. **Next action: the real trial run, only on the owner's explicit go** (the owner has not yet said go). From the repo root:
+2. (Superseded 22 Dec: run done, see the top.) **Next action then: the real trial run, only on the owner's explicit go.** From the repo root:
    `& ".local\saurara-agent-spike\venv\Scripts\python.exe" evaluation/agent-spike/spike.py --run-name team-52 --max-usd 0.50`
    Key from `DEEPSEEK_API_KEY` (already set in the owner's environment; never write it to a file). Sends only the 52 public FLEURS sentences. Then read `results/team-52-summary.json`, report per language in plain words, commit the per-row CSV, summary and spot-check sheet (public FLEURS text only), and use the numbers to tune the prompts (bump `PROMPT_VERSION` and use a new `--run-name` for each change - resume refuses mixed prompt versions).
 3. Trial state (build step 1, commit `b50035f`): `evaluation/agent-spike/spike.py` runs the team order clean-up + mistake finder (parallel) -> translator (Hausa only) -> polisher -> checker (one retry, then user warnings) on 52 rows (26 Hausa = all Omnilingual-scored rows; 26 English = seeded sample of Whisper-base output; `prepare.py --n-ha 30 --n-en 26`). `--self-test` ok; offline `--dry-run` ran all 52 rows with 0 errors and exercised retry and resume. A reviewer pass (same model family, not a cross-family audit) found no blocking bug; its six should-fix items were fixed and tested with stub models (dead connection aborts after 3 rows unrecorded; failed re-check -> warning; failed second polish not scored as final; checker flag without detail -> warning; chrF stages on a common row set; missing suggestions count as wrong). Estimated real-run cost 0.07-0.37 USD; the cap is soft (checked before each row).

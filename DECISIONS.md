@@ -191,7 +191,7 @@ Amended 21 December 2026 (section 15): uploads go through the owner-run helper s
 
 **Why:** The owner is selling quality of the delivered English, and the agentic setup is part of the sell. Offline operation is no longer a selling point. The phone's own translation gives incomplete English (`STATE.md`, probe P3), which is the gap the helpers close. Audio stays on the phone because DeepSeek takes text, and the phone already turns speech into text.
 
-**Status:** decided; build in progress. Plan of record: `.agent/T60-ai-helper-plan.md`. Trial scripts in `evaluation/agent-spike/`. Contract bump (1.0 → 1.1), server and app screens not started. DeepSeek's Hausa quality is unmeasured until the trial runs. (Update 22 Dec 2026: trial run; results in `STATE.md`.)
+**Status:** decided; build in progress. Plan of record: `.agent/T60-ai-helper-plan.md`. Trial scripts in `evaluation/agent-spike/`. Contract bump (1.0 → 1.1), server and app screens not started. DeepSeek's Hausa quality is unmeasured until the trial runs. (Update 22 Dec 2026: two trial runs done; the second dropped the retry and the Hausa polisher and passes flagged words to the checker. Hausa English is not reliable yet; results in `STATE.md`. The product team order above has not been formally changed.)
 
 **Sources:** owner instructions (21 December 2026, three working-session messages); `.agent/T60-ai-helper-plan.md`; DeepSeek pricing page (api-docs.deepseek.com/quick_start/pricing, read 21 December 2026); `LICENCE-AUDIT.md` (21 December rows).
 

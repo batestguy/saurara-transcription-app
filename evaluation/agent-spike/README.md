@@ -1,24 +1,33 @@
-# Agent spike — can the DeepSeek helper team improve Saurara transcripts? (Step 1, 21 Dec 2026)
+# Agent spike — can the DeepSeek helper team improve Saurara transcripts? (Step 1, 21-22 Dec 2026)
 
 Trial for the DeepSeek helper team that is part of the first release (`DECISIONS.md` §15,
 plan `.agent/T60-ai-helper-plan.md`). **Laptop script only. Public data only. No app code.**
 Its job is to tune the helpers' instructions on measured numbers before the server is built.
-The script runs the **product team order** on Hausa and English rows. **Not yet run against
-DeepSeek**: the real run waits for the owner's go (cap 0.50 USD).
+The script runs the helper team on Hausa and English rows. Two designs have been run against
+DeepSeek on the same 52 sentences (results and reading in `STATE.md`):
 
-## Team order (as in the product)
+- `team-52` (prompts `spike-2026-12-21b`, script at commit `b50035f`): polisher for both languages
+  and one retry after the checker.
+- `team2-ha` + `team2-en` (prompts `spike-2026-12-22a`, the current script): the order below. The
+  prompts were revised after reading `team-52` on these same sentences, so any gain is measured on
+  **tuning data** and needs a fresh sample to confirm it.
+
+## Team order (current script)
 
 ```
-speech-model text ─┬─ 1 clean-up       (punctuation, case, obvious slips; stays in its language)
+speech-model text ─┬─ 1 clean-up       (punctuation, case, obvious slips; may not change names,
+                   │                    numbers or unfamiliar words)
                    └─ 2 mistake finder (likely misheard words + suggested word)
                           │  (team leader joins them, routes by language)
           Hausa ──► 3 translator (clean text + mistake notes + phone's opus-mt draft) ─┐
-        English ───────────────────────────────────────────────────────────────────────┤
+        English ──► 4 polisher   (readable English, no meaning change) ────────────────┤
                                                                                        ▼
-                    4 polisher (readable English, no meaning change) ──► 5 checker
-                    checker not ok → ONE retry through translator/polisher with its notes;
-                    whatever it still finds is shown to the user as warnings
+                    5 checker (also gets the flagged words; no retry)
+                    → final English + warnings + every flagged word, for the user
 ```
+
+The translator and polisher write doubtful words as `[unclear: best guess]`. For scoring, a marked
+word counts as its guess, so chrF does not show whether a doubt was marked.
 
 Speaker labels and training prep are product steps that this trial does not exercise: the clips
 have one speaker and no names, so there is nothing to measure them against.
@@ -55,7 +64,9 @@ $py = ".local\saurara-agent-spike\venv\Scripts\python.exe"
 & $py evaluation/agent-spike/spike.py --self-test
 & $py evaluation/agent-spike/spike.py --dry-run --run-name dry     # offline fake model, $0
 # real run: DEEPSEEK_API_KEY must be in the environment (never commit it; never in a file)
-& $py evaluation/agent-spike/spike.py --run-name team-52 --max-usd 0.50
+# the two languages can run side by side; the caps add up
+& $py evaluation/agent-spike/spike.py --run-name team2-ha --language ha --max-usd 0.38
+& $py evaluation/agent-spike/spike.py --run-name team2-en --language en --max-usd 0.10
 ```
 
 `--max-usd` is required for a real run. It is a **soft** cap: before each row the script checks
@@ -66,10 +77,7 @@ resume a file from another script version, prompt version, or a dry run. A row w
 failed is not recorded (a rerun tries it again), and three such rows in a row stop the run.
 `--language ha|en|both` and `--limit N` (rows per language) run a subset.
 
-Expected cost of the real 52-row run, from the dry run's prompt sizes (about 300 calls,
-about 47,000 prompt tokens) at peak price: about 0.07 USD if each answer is about 150 tokens,
-and about 0.37 USD if DeepSeek's thinking adds about 1,000 output tokens per call. This is an
-estimate, not a measurement.
+Measured cost is in each `<run>-summary.json`.
 
 ## Outputs (`results/`)
 
@@ -91,7 +99,7 @@ Dry-run outputs are not committed.
 | clean-up | speech-model WER vs the source-language reference, before/after; words changed | WER drops or stays; few words changed |
 | mistake finder | precision/recall of flagged words vs words the speech model got wrong; how often the suggested word equals the reference word | precision well above "flag everything"; suggestions often right |
 | English output | corpus chrF vs the human English at each stage (Hausa: draft → translator → final; English: speech model → clean-up → final) | Hausa final clearly above the draft; English final not below the speech-model text |
-| checker | rows flagged first time, rows retried, rows still with warnings, retry chrF up/down | few warnings left; retries help more than they hurt |
+| checker and marks | rows with warnings, rows with `[unclear]` marks, rows with flagged words | warnings and marks land on wrong sentences and stay off right ones (needs reading, not a score) |
 | speakers, training prep | **not measured** (single speaker, no names) | — |
 
 The English speech-model text already scores high against the human sentence, so for English
