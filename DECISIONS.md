@@ -207,6 +207,18 @@ Amended 21 December 2026 (section 15): uploads go through the owner-run helper s
 
 **Sources:** owner instruction (22 December 2026).
 
+## 17. Pilot first, training later, decided 22 December 2026
+
+**Decision:** On 22 December 2026 the owner decided to give the NGO the app as a pilot before any model training, and to improve the model later from the NGO's consented interviews. The order of work is: build the pilot (correction box, phone connection, app file), polish the interface, build the second product (Saurara Insights), then package and release.
+
+**Why:** the NGO likes the idea and the owner wants a deliverable first; the owner's earlier training attempt did not work; published results suggest little gain from more public read speech and larger gains from speech like the real use (`STATE.md`, research note).
+
+**What it means:** the pilot makes a first-draft transcript that staff correct. Automatic English translation and the helper server are not in the pilot; section 15 still holds for the first release. Phase 2 training moves after the pilot. Uploads for training stay behind the safeguards in section 13, with a permission separate from the consent to transcribe.
+
+**Status:** decided; steps in `STATE.md`, not started.
+
+**Sources:** owner instructions (22 December 2026).
+
 ## Status of Phase 0 items
 
 **Done**

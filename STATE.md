@@ -14,12 +14,70 @@
 
 ## Handoff — start here next session (22 December 2026)
 
-- **State:** all work is committed and pushed; no paid run is open. DeepSeek trials so far: 1.4371 USD in total at peak list price (four runs, below).
-- **Finding:** wrong Hausa English comes mostly from misheard Hausa, on this small sample. Prompt tuning for Hausa is stopped; prompts stay at `spike-2026-12-22b`.
-- **Recommended next: improve the Hausa speech model** (Phase 2 of `Saurara.txt`; training on Colab, never on FLEURS test sentences). Start with a short written plan: which model, which licence-cleared Hausa data, how it gets onto the phone, cost. Needs the owner's go.
-- **Can go on in parallel, no owner input needed to build:** contract 1.1, showing every flagged word beside the original in the browser version (with test data until a server exists).
-- **Waiting on the owner:** consent wording sign-off before any real recording; feedback on the screens; a real-microphone try; a Hausa-English reader for `team2-ha-spot-check.csv` (and ideally `correct-ha-spot-check.csv`); choice of server host.
-- **Known bug in the trial script (not fixed):** words are split at apostrophes before the mistake finder sees them ("ma'ana" -> "ma", "ana"), so ordinary Hausa words with an apostrophe can be flagged as errors. Fix before the helpers are connected, with offline tests; it changes scores, so do not mix with earlier runs.
+**Owner decision (`DECISIONS.md` §17): ship a pilot app first, train later on the NGO's consented interviews.** No training now. Everything is committed and pushed; no paid run is open (DeepSeek trials so far: 1.4371 USD at peak list price). **No code for the steps below has been written yet.**
+
+**Order of work (owner, 22 Dec):** 1 build the pilot (steps A-C) -> 2 polish the interface together with the owner -> 3 build the second product (Saurara Insights) -> 4 package and release both. Stop and report after each.
+
+### A. Correction box in the browser version (`app/www/js/app.js`)
+
+Why: today only the English final copy can be edited. Training needs the **corrected words in the language spoken**, lined up with the sound.
+
+- One editable box per part (parts are at most 30 s, `item.pieces` / `item.turns`), pre-filled with the model's text, with a button that plays only that part. The locked original stays viewable for each part and is never changed.
+- A "checked against the sound" tick per part. Pre-filled text nobody checked must never count as corrected.
+- Save per turn (for example `corrected`, `checkedAt`); recordings saved earlier must still open.
+- Hausa: keep a separate, optional English box with the "Draft – check against the Hausa" label. English: the corrected copy is the final copy; keep showing any final text already saved.
+- `.txt`: corrected copy, English if typed, how many parts were checked, model id, no-confidence note.
+- Mapping these edits to `shared/edit-log` is part of contract 1.1, not this step.
+
+### B. Connect the screens to the phone (`app/www/js/engine.js` + native plugin)
+
+- **Speech:** new plugin method taking 16 kHz mono int16 sound (base64, at most 30 s) and returning text and model id. Reuse the Omnilingual set-up in `SherpaTranscribePlugin.kt` (`runOmnilingualProbe`), keep one recogniser loaded, one decode at a time, never log text. That file's probes are temporary.
+- **Saving the `.txt`:** the browser-style download probably does not work inside the Android app; use Android's "create document" screen through the plugin.
+- **Microphone:** add `RECORD_AUDIO` and `MODIFY_AUDIO_SETTINGS` to the manifest (Capacitor's web view asks for the permission).
+- **Privacy:** `android:allowBackup` is now `true`, so Android may copy recordings off the phone. Turn it off and add data-extraction rules that exclude everything.
+- **Screen:** keep it on while recording.
+- Keep browser/phone differences in `engine.js` only.
+
+### C. Build the pilot APK for the owner's phone
+
+- Model file is in place locally (`assets/model/omnilingual-ctc-300m`, 365 MB, gitignored). Do **not** package the Whisper test model (licence "to check"), the sample clips, the old translation model or `probe-translate.html`.
+- Build commands and tool gotchas: `AGENTS.md` and `app/README.md`. `arm64-v8a` is enough for a phone. D: had 20 GB free. No phone was attached to this PC (`adb devices` empty).
+- The emulator is not used, so a successful build proves only that it builds. **On the real phone, check:** opens; transcribes; speed; memory; microphone; saving the file; closing and continuing.
+- **Known gaps to tell the owner, not hide:** recording is held in memory until Stop, so a crash or a phone call may lose it; no screen-off or background recording (needs a foreground service, Phase 3); long recordings may run out of memory (about 0.35 GB for an hour of sound by calculation, untested). Try short recordings first; do not use it for a real interview until these are settled.
+
+### Needs the owner
+
+- Consent wording before any real recording. The current draft says text goes to DeepSeek, but the pilot sends nothing: decide whether the pilot uses simpler wording. Training needs a **separate** permission; not written yet.
+- What was tried in the earlier failed training (model, data, hours): no record in this repo.
+- Feedback on the screens; a real-microphone try; a Hausa-English reader for `team2-ha-spot-check.csv` and `correct-ha-spot-check.csv`; server host, only when the helpers are connected (not in the pilot).
+
+### What to tell the NGO
+
+"It writes a first draft that your staff correct." Do not promise accurate Hausa or automatic translation.
+
+### Later: training on their interviews
+
+- Collect sound + corrected text in the language spoken + permission. Set some interviews aside for testing only, before any training.
+- Start from the current model with gentle settings (the Omnilingual paper fine-tuned from its CTC checkpoint with learning rate 1e-5 for 5,000 steps); keep Hausa spelling consistent; train on Colab.
+- Known bug to fix before the helpers are connected: `spike.py` splits words at apostrophes ("ma'ana" -> "ma", "ana") before the mistake finder sees them. Use offline tests; it changes scores, so do not mix with earlier runs.
+
+## Is training worth it now? Research note — 22 December 2026
+
+Answer: probably little gain from training on public read speech now; likely worth it later on speech like the NGO's.
+
+| Hausa, FLEURS test | Words wrong | Letters wrong | Source |
+|---|---|---|---|
+| Our model, no extra training, 52 clips | 34.5% (95% range 30.3-39.1) | 9.7% | `selection.csv` + `fresh-selection.csv`, `evaluate.py` scoring; bootstrap over clips |
+| Same, ignoring hooked letters and apostrophes | 32.8% | 9.2% | same |
+| w2v-BERT 2.0, 100 h real Hausa | 30.2% | 10.6% | arXiv 2507.17578, Table 5 |
+| w2v-BERT 2.0, 500 h real Hausa | 26.9% | 9.6% | same |
+
+Rough comparison only: different model, clip count and possibly text clean-up. After ignoring those letters, 76 of our 433 remaining word errors were only words split or joined.
+
+- **Speech like the real use helps:** on spontaneous speech in 19 African languages (Hausa not included), fine-tuning cut word errors from 52.3% to 36.2% (300M model) and 31.5% (larger decoder) (arXiv 2606.02375v2).
+- **Hours matter:** Kinyarwanda went from 47.6% at 1 hour to 12.5% at 50 hours (arXiv 2510.07221v1; different model and language, so a rough guide).
+- **Licences:** NaijaVoices is CC BY-NC-SA 4.0, refused by our licence gate; some Hausa models trained on it carry an MIT label, so check the training data as well as the label. TWB Voice 1.0 is marked "other" on its dataset page. No model or dataset was downloaded or cleared.
+- **Not tried:** ready-made Hausa models (for example `Africanvoice/african_voices_hausa_small`, Apache-2.0 label, 19.9% word errors on its own test) on our clips. Its dataset page needs a login, so its terms are unknown. A cheap check for later.
 
 ## DeepSeek trial, fourth run `correct-ha`: the same Hausa sentences with the CORRECT Hausa text — 22 December 2026
 

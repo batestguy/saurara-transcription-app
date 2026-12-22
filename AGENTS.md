@@ -16,7 +16,8 @@ This public repo will hold both products in one place, **two folders, one contra
 Current stage (22 Dec 2026): Phase 0 documents are done; on owner direction a **whole-loop
 prototype** is being built under `app/`, **as a mobile HTML version tried in a browser first; the
 Android emulator is no longer used** and the APK comes after (`DECISIONS.md` §16). Emulator steps in
-the older `.agent/` plans are superseded. `insights/` does not exist yet. Do not invent other
+the older `.agent/` plans are superseded. **Pilot first, training later** (§17): build pilot, polish, then
+Insights, then release. `insights/` does not exist yet. Do not invent other
 build/test commands — create the scaffolding when a phase needs it.
 
 ## Read first
