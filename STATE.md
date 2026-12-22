@@ -49,7 +49,13 @@ Source: `evaluation/agent-spike/results/team2-{ha,en}-{summary.json,per-row.csv}
 1. A Hausa-English reader rates `team2-ha-spot-check.csv` (10 rows).
 2. Stop tuning on these 52 sentences. Any further prompt change is tested on fresh sentences, which means new speech-model output (Colab) and a new spending go.
 3. If prompts are changed again: checker warns only about meaning errors and does not repeat flagged words; clean-up punctuation must not split phrases (1932).
-4. App wording: label the Hausa English copy "draft - check against the Hausa" and show flagged words beside the original.
+4. App wording: the Hausa final copy screen now says "Draft – check against the Hausa" (22 Dec; screen only, not in the `.txt`). Showing flagged words beside the original waits for the helper connection.
+
+**Prompt and LangGraph review (22 Dec, Claude's reading of `spike.py`; fixes not made or tested):** the trial runs as a LangGraph graph (clean-up and mistake finder in parallel, then a fixed route by language to translator or polisher, then checker). It is a fixed workflow, not agents choosing their own steps, and it is not in the app. Every helper gets one short shared system message; its own task goes in the user message. All 208 calls in the second run returned usable JSON. Weak points:
+- **Wrong hints are passed on:** the mistake finder's suggestions match the reference word only 38% of the time in Hausa (43 of 112), yet go to the translator as "maybe: ...". In 1804 clean-up kept "heti", but the mistake finder suggested "HIV" and the translator wrote it unmarked. Same pattern in 1821 ("gwakwalbwa", brain -> "gwamnati", government).
+- **Checker rule 2 is too broad** ("rests on a doubtful word but is stated as fact"), which fits the warnings on right sentences.
+- **Transcript text is not fenced off as data:** no prompt says to ignore instructions that appear inside a transcript. Fix before real recordings.
+- **Role instructions belong in each helper's system message**, with only the transcript in the user message.
 
 ## DeepSeek trial, first run `team-52` — 22 December 2026: complete, not ready to use on real transcripts
 

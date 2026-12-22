@@ -189,7 +189,8 @@ async function recording(me, id, error = '') {
   const heard = item.turns.some((t) => t.text);
   const final = el('textarea', { id: 'final', value: item.finalText, spellcheck: true, lang: 'en',
     on: { input: keep } });
-  final.setAttribute('aria-describedby', 'final-note');
+  const hausa = item.language === 'ha';
+  final.setAttribute('aria-describedby', hausa ? 'final-draft final-note' : 'final-note');
   const saved = el('p', { className: 'quiet' });
   const download = el('button', { type: 'button', className: 'main', on: { click: () => saveTxt(item) } }, 'Download .txt');
   const copy = item.language === 'en' && heard && !item.finalText
@@ -217,8 +218,9 @@ async function recording(me, id, error = '') {
         sparse(t) ? el('span', { className: 'flag', lang: 'en' }, 'Very few words for this length. Listen to this part again.') : null)))
         : el('p', { className: 'note' }, 'No words were heard in this recording.')),
     el('section', {}, el('h2', {}, el('label', { htmlFor: 'final' }, 'Final copy in English')),
+      hausa ? el('p', { className: 'draft', id: 'final-draft' }, 'Draft – check against the Hausa') : null,
       el('p', { className: 'note', id: 'final-note' }, 'The helpers that correct and translate are not connected yet. '
-        + (item.language === 'ha' ? 'For now, type the English yourself.' : 'For now, correct the text yourself.')),
+        + (hausa ? 'For now, type the English yourself.' : 'For now, correct the text yourself.')),
       copy, final, saved, download),
     remover(item));
 }
