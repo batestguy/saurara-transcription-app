@@ -1,396 +1,158 @@
 package ng.saurara.prototype
 
+import android.app.Activity
+import android.content.Intent
+import android.util.Base64
 import android.util.Log
+import android.view.WindowManager
+import androidx.activity.result.ActivityResult
 import com.getcapacitor.JSObject
 import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
 import com.getcapacitor.PluginMethod
+import com.getcapacitor.annotation.ActivityCallback
 import com.getcapacitor.annotation.CapacitorPlugin
 import com.k2fsa.sherpa.onnx.OfflineModelConfig
-import com.k2fsa.sherpa.onnx.OfflineRecognizer
 import com.k2fsa.sherpa.onnx.OfflineOmnilingualAsrCtcModelConfig
+import com.k2fsa.sherpa.onnx.OfflineRecognizer
 import com.k2fsa.sherpa.onnx.OfflineRecognizerConfig
-import com.k2fsa.sherpa.onnx.OfflineWhisperModelConfig
-import ai.onnxruntime.OnnxTensor
-import ai.onnxruntime.OrtEnvironment
-import ai.onnxruntime.OrtSession
-import java.io.ByteArrayOutputStream
 import java.io.File
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
+import java.io.IOException
+import java.util.concurrent.Executors
 
 /**
- * TEMPORARY probe P1 (T53): create an offline sherpa-onnx recognizer from the
- * local Whisper-base test model in assets/model, run one short sample clip
- * from assets/sample, return counts only. Transcript text is never logged
- * or returned beyond its character count.
+ * What the pages need from the phone: speech to text, saving a text file, keeping the screen on.
+ * Called only from app/www/js/engine.js. The log gets counts and timings, never sound or text.
  */
 @CapacitorPlugin(name = "SherpaTranscribe")
 class SherpaTranscribePlugin : Plugin() {
+    private val worker = Executors.newSingleThreadExecutor()   // one decode at a time, in order
+    private var recognizer: OfflineRecognizer? = null          // touched only on the worker
 
+    /** pcm: base64 of 16 kHz mono int16 little-endian sound, at most 40 s. Returns text and modelId. */
     @PluginMethod
-    fun probeSherpa(call: PluginCall) {
-        Thread {
+    fun transcribe(call: PluginCall) {
+        val pcm = call.getString("pcm") ?: return call.reject("No sound was given.")
+        worker.execute {
             try {
-                val result = runProbe()
-                call.resolve(result)
-            } catch (t: Throwable) {
-                Log.e(TAG, "probe failed: ${t.javaClass.simpleName}")
-                call.reject("probe failed: ${t.message}")
-            }
-        }.start()
-    }
-
-    private fun runProbe(): JSObject {
-        val whisper = OfflineWhisperModelConfig().apply {
-            encoder = "model/base-encoder.int8.onnx"
-            decoder = "model/base-decoder.int8.onnx"
-            language = "en"
-            task = "transcribe"
-        }
-        val modelConfig = OfflineModelConfig().apply {
-            this.whisper = whisper
-            tokens = "model/base-tokens.txt"
-            numThreads = 2
-            provider = "cpu"
-        }
-        val config = OfflineRecognizerConfig().apply {
-            this.modelConfig = modelConfig
-        }
-        val recognizer = OfflineRecognizer(context.assets, config)
-        val created = true
-        val samples = readWavAsset("sample/sample-en.wav")
-        var sampleChars = 0
-        recognizer.createStream().use { stream ->
-            stream.acceptWaveform(samples, 16000)
-            recognizer.decode(stream)
-            val text = recognizer.getResult(stream).text ?: ""
-            sampleChars = text.length
-        }
-        recognizer.release()
-        val modelId = "csukuangfj/sherpa-onnx-whisper-base@bb53ee20 (local probe only, licence to check)"
-        Log.i(TAG, "recognizerCreated=$created sampleChars=$sampleChars modelId=$modelId")
-        return JSObject().apply {
-            put("recognizerCreated", created)
-            put("sampleChars", sampleChars)
-            put("modelId", modelId)
-        }
-    }
-
-    @PluginMethod
-    fun probeOmnilingual(call: PluginCall) {
-        Thread {
-            try {
-                val result = runOmnilingualProbe()
-                call.resolve(result)
-            } catch (t: Throwable) {
-                Log.e(TAG, "omnilingual probe failed: ${t.javaClass.simpleName}")
-                call.reject("omnilingual probe failed: ${t.message}")
-            }
-        }.start()
-    }
-
-    /**
-     * TEMPORARY probe P2 (T56): create an offline recognizer from the
-     * Omnilingual CTC 300M int8 model in assets/model/omnilingual-ctc-300m,
-     * decode assets/sample/sample-ha.wav, return the hypothesis text to the
-     * page. Logcat gets counts/timings only — never the transcript text.
-     * No language argument exists in this sherpa version; none is set.
-     */
-    private fun runOmnilingualProbe(): JSObject {
-        val omnilingual = OfflineOmnilingualAsrCtcModelConfig(
-            "model/omnilingual-ctc-300m/model.int8.onnx"
-        )
-        val modelConfig = OfflineModelConfig().apply {
-            this.omnilingual = omnilingual
-            tokens = "model/omnilingual-ctc-300m/tokens.txt"
-            numThreads = 2
-            provider = "cpu"
-        }
-        val config = OfflineRecognizerConfig().apply {
-            this.modelConfig = modelConfig
-        }
-        val recognizer = OfflineRecognizer(context.assets, config)
-        val created = true
-        val samples = readWavAsset("sample/sample-ha.wav")
-        var hypothesis = ""
-        var decodeSeconds = 0.0
-        recognizer.createStream().use { stream ->
-            stream.acceptWaveform(samples, 16000)
-            val t0 = System.nanoTime()
-            recognizer.decode(stream)
-            decodeSeconds = (System.nanoTime() - t0) / 1_000_000_000.0
-            hypothesis = recognizer.getResult(stream).text ?: ""
-        }
-        recognizer.release()
-        val modelId =
-            "csukuangfj/sherpa-onnx-omnilingual-asr-1600-languages-300M-ctc-int8-2025-11-12@6abf1ece"
-        Log.i(
-            TAG,
-            "P2 recognizerCreated=$created hypothesisChars=${hypothesis.length} " +
-                "decodeSeconds=${"%.2f".format(decodeSeconds)} modelId=$modelId"
-        )
-        return JSObject().apply {
-            put("recognizerCreated", created)
-            put("hypothesisChars", hypothesis.length)
-            put("hypothesisText", hypothesis)
-            put("decodeSeconds", Math.round(decodeSeconds * 100.0) / 100.0)
-            put("modelId", modelId)
-        }
-    }
-
-    /** Minimal PCM16 mono 16 kHz WAV reader for the probe sample. */
-    private fun readWavAsset(path: String): FloatArray {
-        val bytes = context.assets.open(path).use { input ->
-            val out = ByteArrayOutputStream()
-            input.copyTo(out)
-            out.toByteArray()
-        }
-        var dataStart = -1
-        var i = 12
-        while (i + 8 <= bytes.size) {
-            val chunkId = String(bytes, i, 4, Charsets.US_ASCII)
-            val chunkSize = ByteBuffer.wrap(bytes, i + 4, 4).order(ByteOrder.LITTLE_ENDIAN).int
-            if (chunkId == "data") { dataStart = i + 8; break }
-            i += 8 + chunkSize + (chunkSize % 2)
-        }
-        require(dataStart >= 0) { "no data chunk in WAV" }
-        val count = (bytes.size - dataStart) / 2
-        val samples = FloatArray(count)
-        val buf = ByteBuffer.wrap(bytes, dataStart, count * 2).order(ByteOrder.LITTLE_ENDIAN)
-        for (n in 0 until count) {
-            samples[n] = buf.short.toInt() / 32768f
-        }
-        return samples
-    }
-
-    // ---------------- Probe P3 (T57): Marian translation via ONNX Runtime ----------------
-
-    @PluginMethod
-    fun probeTranslate(call: PluginCall) {
-        Thread {
-            try {
-                call.resolve(runTranslateProbe())
-            } catch (t: Throwable) {
-                Log.e(TAG, "translate probe failed: ${t.javaClass.simpleName}")
-                call.reject("translate probe failed: ${t.message}")
-            }
-        }.start()
-    }
-
-    private fun runTranslateProbe(): JSObject {
-        val t0 = System.nanoTime()
-        val translator = MarianTranslator(context.assets, context.cacheDir)
-        val english = translator.translate(HAUSA_TEST)
-        val seconds = (System.nanoTime() - t0) / 1_000_000_000.0
-        val modelId = "Helsinki-NLP/opus-mt-ha-en@71a171f8 (local ONNX int8 export, Apache-2.0)"
-        Log.i(
-            TAG,
-            "P3 translatorReady=true englishChars=${english.length} " +
-                "decodeSeconds=${"%.2f".format(seconds)} inputTokens=${translator.lastInputTokenCount} " +
-                "outputTokens=${translator.lastOutputTokenCount} modelId=$modelId"
-        )
-        return JSObject().apply {
-            put("translatorReady", true)
-            put("englishText", english)
-            put("englishChars", english.length)
-            put("decodeSeconds", Math.round(seconds * 100.0) / 100.0)
-            put("inputTokens", translator.lastInputTokenCount)
-            put("outputTokens", translator.lastOutputTokenCount)
-            put("modelId", modelId)
-        }
-    }
-
-    companion object {
-        private const val TAG = "T53_PROBE"
-        // The exact Hausa sentence the P2 probe produced on-device (see T56 report).
-        private const val HAUSA_TEST =
-            "an kwatanta feretin gina ginan da ke yin sararin samaniya honkonk " +
-                "da ginshiki mai walkiya wanda aka bayyanata gaban ruwan viktoria habo"
-    }
-}
-
-/**
- * Minimal unigram (SentencePiece-style) tokenizer driven by dumped
- * (id, score, piece) tables, plus a greedy Marian encoder/decoder runner
- * on ONNX Runtime. Probe-grade: metaspace pre-tokenization + Viterbi.
- */
-private class MarianTranslator(
-    private val assets: android.content.res.AssetManager,
-    private val cacheDir: File
-) {
-    var lastInputTokenCount = 0
-    var lastOutputTokenCount = 0
-
-    private fun loadVocab(asset: String): Pair<Map<String, Pair<Int, Float>>, Map<Int, String>> {
-        val byPiece = HashMap<String, Pair<Int, Float>>()
-        val byId = HashMap<Int, String>()
-        assets.open(asset).bufferedReader(Charsets.UTF_8).useLines { lines ->
-            for (line in lines) {
-                val parts = line.split("\t", limit = 3)
-                if (parts.size < 3) continue
-                val id = parts[0].toIntOrNull() ?: continue
-                val score = parts[1].toFloatOrNull() ?: 0f
-                val piece = parts[2].replace("\\t", "\t").replace("\\n", "\n")
-                byPiece[piece] = id to score
-                byId[id] = piece
-            }
-        }
-        return byPiece to byId
-    }
-
-    private fun encode(text: String, byPiece: Map<String, Pair<Int, Float>>): List<Int> {
-        val s = "▁" + text.replace(" ", "▁")
-        val n = s.length
-        val maxLen = byPiece.keys.maxOf { it.length }
-        val minScore = byPiece.values.minOf { it.second.toDouble() }
-        val best = DoubleArray(n + 1) { Double.NEGATIVE_INFINITY }
-        val prevPos = IntArray(n + 1) { -1 }
-        val prevId = IntArray(n + 1) { -1 }
-        best[0] = 0.0
-        for (i in 0 until n) {
-            if (best[i] == Double.NEGATIVE_INFINITY) continue
-            var matched = false
-            val upTo = minOf(maxLen, n - i)
-            for (len in 1..upTo) {
-                val hit = byPiece[s.substring(i, i + len)] ?: continue
-                matched = true
-                val sc = best[i] + hit.second
-                if (sc > best[i + len]) {
-                    best[i + len] = sc; prevPos[i + len] = i; prevId[i + len] = hit.first
-                }
-            }
-            if (!matched) {
-                val sc = best[i] + (minScore - 10.0)
-                if (sc > best[i + 1]) {
-                    best[i + 1] = sc; prevPos[i + 1] = i; prevId[i + 1] = 2 // <unk>
-                }
-            }
-        }
-        val out = ArrayList<Int>()
-        var cur = n
-        while (cur > 0) {
-            val id = prevId[cur]
-            if (id < 0) break
-            out.add(id); cur = prevPos[cur]
-        }
-        out.reverse()
-        out.add(0) // EOS </s>, as in the Python reference tokenization
-        return out
-    }
-
-    private fun decode(ids: List<Int>, byId: Map<Int, String>): String {
-        val sb = StringBuilder()
-        for (id in ids) {
-            val p = byId[id] ?: continue
-            if (p == "<s>" || p == "</s>" || p == "<pad>") continue
-            sb.append(p)
-        }
-        return sb.toString().replace("▁", " ").trim()
-    }
-
-    private fun assetFile(asset: String): File {
-        val f = File(cacheDir, asset.substringAfterLast('/'))
-        if (!f.exists() || f.length() == 0L) {
-            assets.open(asset).use { input ->
-                f.outputStream().use { out -> input.copyTo(out) }
-            }
-        }
-        return f
-    }
-
-    fun translate(hausa: String): String {
-        val (srcByPiece, _) = loadVocab("translation/source-vocab.tsv")
-        val (_, tgtById) = loadVocab("translation/target-vocab.tsv")
-        val inputIds = encode(hausa, srcByPiece)
-        lastInputTokenCount = inputIds.size
-
-        val env = OrtEnvironment.getEnvironment()
-        val options = OrtSession.SessionOptions().apply { setIntraOpNumThreads(2) }
-        val encSession = env.createSession(assetFile("translation/encoder_model.onnx").absolutePath, options)
-        val decSession = env.createSession(assetFile("translation/decoder_model.onnx").absolutePath, options)
-        try {
-            // Encoder pass (once).
-            val encHidden: FloatArray
-            val encLen = inputIds.size
-            run {
-                val idsTensor = OnnxTensor.createTensor(
-                    env, java.nio.LongBuffer.wrap(inputIds.map { it.toLong() }.toLongArray()), longArrayOf(1, encLen.toLong())
-                )
-                val maskTensor = OnnxTensor.createTensor(
-                    env, java.nio.LongBuffer.wrap(LongArray(encLen) { 1L }), longArrayOf(1, encLen.toLong())
-                )
-                val inputs = mapOf<String, OnnxTensor>("input_ids" to idsTensor, "attention_mask" to maskTensor)
-                val result = encSession.run(inputs)
-                try {
-                    var fb: java.nio.FloatBuffer? = null
-                    for (v in result) {
-                        fb = (v.value as OnnxTensor).floatBuffer
-                    }
-                    val buf = fb!!.duplicate()
-                    encHidden = FloatArray(buf.remaining())
-                    buf.get(encHidden)
+                val samples = toSamples(pcm)
+                val engine = recognizer ?: openRecognizer().also { recognizer = it }
+                val started = System.nanoTime()
+                val stream = engine.createStream()
+                val text = try {
+                    stream.acceptWaveform(samples, RATE)
+                    engine.decode(stream)
+                    engine.getResult(stream).text.trim()
                 } finally {
-                    result.close()
-                    idsTensor.close(); maskTensor.close()
+                    stream.release()
                 }
+                Log.i(TAG, "transcribe audio_s=%.1f took_s=%.1f chars=%d".format(
+                    samples.size / RATE.toDouble(), (System.nanoTime() - started) / 1e9, text.length))
+                call.resolve(JSObject().put("text", text).put("modelId", MODEL_ID))
+            } catch (e: NoRoom) {
+                call.reject("This phone is too full. Free about 400 MB, then continue.")
+            } catch (t: Throwable) {   // class name only: a message could carry content
+                Log.e(TAG, "transcribe error=${t.javaClass.simpleName}")
+                call.reject("The speech engine could not run on this phone.")
             }
-            val hiddenTensor = OnnxTensor.createTensor(
-                env,
-                java.nio.FloatBuffer.wrap(encHidden.copyOf()),
-                longArrayOf(1, encLen.toLong(), 512)
-            )
-            val encMaskTensor = OnnxTensor.createTensor(
-                env, java.nio.LongBuffer.wrap(LongArray(encLen) { 1L }), longArrayOf(1, encLen.toLong())
-            )
-            try {
-                // Greedy decoding: full-prefix decoder each step (probe-scale input).
-                val prefix = ArrayList<Int>()
-                prefix.add(58088) // Marian decoder start token (<pad>)
-                var nextId = -1
-                for (step in 0 until 128) {
-                    val idsTensor = OnnxTensor.createTensor(
-                        env,
-                        java.nio.LongBuffer.wrap(prefix.map { it.toLong() }.toLongArray()),
-                        longArrayOf(1, prefix.size.toLong())
-                    )
-                    val inputs = mapOf<String, OnnxTensor>(
-                        "encoder_attention_mask" to encMaskTensor,
-                        "input_ids" to idsTensor,
-                        "encoder_hidden_states" to hiddenTensor
-                    )
-                    val result = decSession.run(inputs)
-                    try {
-                        var fb: java.nio.FloatBuffer? = null
-                        for (v in result) {
-                            fb = (v.value as OnnxTensor).floatBuffer
-                        }
-                        val buf = fb!!.duplicate()
-                        val vocabSize = 58089
-                        val offset = (prefix.size - 1) * vocabSize
-                        var bestScore = Float.NEGATIVE_INFINITY
-                        var bestId = 0
-                        val arr = FloatArray(buf.remaining())
-                        buf.get(arr)
-                        for (j in 0 until vocabSize) {
-                            val sc = arr[offset + j]
-                            if (sc > bestScore) { bestScore = sc; bestId = j }
-                        }
-                        nextId = bestId
-                    } finally {
-                        result.close()
-                        idsTensor.close()
-                    }
-                    if (nextId == 0) break // EOS
-                    prefix.add(nextId)
-                }
-                lastOutputTokenCount = prefix.size - 1
-                return decode(prefix, tgtById)
-            } finally {
-                hiddenTensor.close(); encMaskTensor.close()
-            }
-        } finally {
-            encSession.close(); decSession.close(); options.close()
         }
+    }
+
+    private fun toSamples(pcm: String): FloatArray {
+        val bytes = Base64.decode(pcm, Base64.DEFAULT)
+        require(bytes.isNotEmpty() && bytes.size % 2 == 0 && bytes.size <= RATE * 2 * MAX_SECONDS)
+        return FloatArray(bytes.size / 2) { i ->
+            ((bytes[2 * i + 1].toInt() shl 8) or (bytes[2 * i].toInt() and 0xff)) / 32768f
+        }
+    }
+
+    private class NoRoom : IOException()
+
+    private fun openRecognizer(): OfflineRecognizer {
+        val started = System.nanoTime()
+        val dir = File(context.noBackupFilesDir, "speech")
+        val model = File(dir, "$REVISION.onnx")
+        if (!model.exists()) {
+            // Read from a file, the model is held in memory once; read from inside the app package, twice.
+            dir.deleteRecursively()   // an older model, or a copy that was cut short
+            dir.mkdirs()
+            val size = context.assets.openFd("$ASSETS/model.int8.onnx").use { it.length }
+            if (dir.usableSpace < size + SPARE_BYTES) throw NoRoom()
+            copy("tokens.txt", File(dir, "tokens.txt"))
+            val part = File(dir, "part")
+            copy("model.int8.onnx", part)
+            if (part.length() != size || !part.renameTo(model)) throw IOException("copy")
+        }
+        val config = OfflineRecognizerConfig(
+            modelConfig = OfflineModelConfig(
+                omnilingual = OfflineOmnilingualAsrCtcModelConfig(model.absolutePath),
+                tokens = File(dir, "tokens.txt").absolutePath,
+                numThreads = (Runtime.getRuntime().availableProcessors() / 2).coerceIn(2, 4),
+                provider = "cpu",
+            )
+        )
+        return OfflineRecognizer(null, config).also {
+            Log.i(TAG, "model ready took_s=%.1f".format((System.nanoTime() - started) / 1e9))
+        }
+    }
+
+    private fun copy(asset: String, to: File) =
+        context.assets.open("$ASSETS/$asset").use { from -> to.outputStream().use { from.copyTo(it, 1 shl 20) } }
+
+    /** Opens Android's own "save as" screen. Returns saved=false when the user backs out. */
+    @PluginMethod
+    fun saveText(call: PluginCall) {
+        if (call.getString("text") == null) return call.reject("No text was given.")
+        val ask = Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+            .setType("text/plain").putExtra(Intent.EXTRA_TITLE, call.getString("name", "transcript.txt"))
+        try {
+            startActivityForResult(call, ask, "textPlaceChosen")
+        } catch (t: Throwable) {
+            Log.e(TAG, "save error=${t.javaClass.simpleName}")
+            call.reject("This phone could not open the save screen.")
+        }
+    }
+
+    @ActivityCallback
+    fun textPlaceChosen(call: PluginCall?, result: ActivityResult) {
+        if (call == null) return
+        val place = result.data?.data
+        if (result.resultCode != Activity.RESULT_OK || place == null) {
+            call.resolve(JSObject().put("saved", false))
+            return
+        }
+        try {
+            context.contentResolver.openOutputStream(place, "wt")!!.use { it.write(call.getString("text")!!.toByteArray()) }
+            call.resolve(JSObject().put("saved", true))
+        } catch (t: Throwable) {
+            Log.e(TAG, "save error=${t.javaClass.simpleName}")
+            call.reject("The file was not saved.")
+        }
+    }
+
+    @PluginMethod
+    fun keepAwake(call: PluginCall) {
+        val on = call.getBoolean("on", false) == true
+        activity.runOnUiThread {
+            val flag = WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+            if (on) activity.window.addFlags(flag) else activity.window.clearFlags(flag)
+            call.resolve()
+        }
+    }
+
+    override fun handleOnDestroy() {
+        worker.execute { recognizer?.release(); recognizer = null }
+        worker.shutdown()
+    }
+
+    private companion object {
+        const val TAG = "Saurara"
+        const val RATE = 16000
+        const val MAX_SECONDS = 40
+        const val SPARE_BYTES = 50L * 1024 * 1024
+        const val ASSETS = "model/omnilingual-ctc-300m"
+        // The same model and id as app/dev-server/server.py and evaluation/evaluate.py.
+        const val REVISION = "6abf1ece20cd2308bdb7d13cd78ec1c44fa4c094"
+        const val MODEL_ID = "csukuangfj/sherpa-onnx-omnilingual-asr-1600-languages-300M-ctc-int8-2025-11-12@$REVISION"
     }
 }

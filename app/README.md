@@ -13,14 +13,37 @@ Short overview for the NGO: `../docs/architecture.html`.
 `www/` holds the screens the APK will also load. `dev-server/server.py` stands in for the phone's
 speech engine, using the pinned Omnilingual model under `.local/`. Recordings are kept in the
 browser's own storage; clearing site data deletes them. Each part of a transcript can be played,
-corrected and ticked as checked; the model's original text is kept unchanged. Not connected yet: the helper team
-(clean-up, translation), training upload, the native plugin. `www/probe-translate.html` is the old
-P3 probe page and works only inside the APK.
+corrected and ticked as checked; the model's original text is kept unchanged. Not connected yet: training upload.
+
+**On a drawn phone:** http://localhost:8765/phone. For the English page also start the helper, and once make the samples:
+
+```
+.local\saurara-eval\venv\Scripts\python.exe app/dev-server/make_samples.py
+.local\saurara-agent-spike\venv\Scripts\python.exe app/helper-server/server.py
+```
+
+The helper starts with stored sample answers only (no key, no cost). `--live --max-usd 0.50` makes real DeepSeek calls.
+On a phone the English page is not connected yet: the helper has no host or sign-in.
+
+## Phone app (Android, 64-bit)
+
+`www/js/engine.js` is the only file that differs in behaviour; on a phone it calls
+`SherpaTranscribePlugin.kt`. Needs the local-only files `android/app/libs/sherpa-onnx-2.0.4.aar`
+(`SHERPA-PIN.md`) and `android/app/src/main/assets/model/omnilingual-ctc-300m/` (`model.int8.onnx`,
+`tokens.txt`, `LICENSE`). PowerShell, from `app/`:
+
+```
+$env:JAVA_HOME="D:\Android\android-studio\jbr"; $env:ANDROID_HOME="D:\Android\Sdk"
+& "$env:ProgramFiles\nodejs\npx.cmd" cap sync android
+cd android; .\gradlew.bat assembleDebug
+& "$env:ANDROID_HOME\platform-tools\adb.exe" install -r app\build\outputs\apk\debug\app-debug.apk
+& "$env:ANDROID_HOME\platform-tools\adb.exe" logcat -s Saurara   # counts and timings only
+```
 
 # Native shell — probe P1 record
 
 The emulator is no longer used (`DECISIONS.md` §16); the emulator steps below are history. The
-build commands still apply.
+build commands above replace the ones below, and the probe code was removed on 29 December 2026.
 
 Capacitor 9.2.0 shell (appId `ng.saurara.prototype`) with one temporary native
 plugin method, `SherpaTranscribe.probeSherpa()`, which creates an offline

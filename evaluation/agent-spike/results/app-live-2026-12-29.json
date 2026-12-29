@@ -1,0 +1,126 @@
+{
+ "date": "2026-12-29",
+ "what": "English made through the app pages and app/helper-server/server.py --live --max-usd 0.50; prompts spike-2026-12-22b; public FLEURS clips; three parts at once",
+ "recordings": {
+  "Sample in English": {
+   "waited": 23.8,
+   "sound": 34.42,
+   "bar": "Play recording Ready Download text",
+   "error": "",
+   "marks": 0,
+   "parts": [
+    {
+     "from": "Alloys are basically a mixture of two or more metals. Don't forget there are many elements on the PRI cable.",
+     "en": "Alloys are basically a mixture of two or more metals. Don't forget there are many elements on the periodic table.",
+     "issues": [],
+     "model": "deepseek-flash"
+    },
+    {
+     "from": "The document according to the leak will refer to the borders dispute which Palestine wants based on the borders before the 1967 mid-East War.",
+     "en": "The document, according to the leak, will refer to the border dispute, which Palestine wants based on the borders before the 1967 Middle East War.",
+     "issues": [],
+     "model": "deepseek-flash"
+    },
+    {
+     "from": "As with all South African National Parks, there are daily conservation and entry fees for the park.",
+     "en": "As with all South African National Parks, there are daily conservation and entry fees for the park.",
+     "issues": [],
+     "model": "deepseek-flash"
+    },
+    {
+     "from": "Today, the only insects that cannot fold back their wings are dragonflies and may flies.",
+     "en": "Today, the only insects that cannot fold back their wings are dragonflies and mayflies.",
+     "issues": [],
+     "model": "deepseek-flash"
+    }
+   ]
+  },
+  "Sample in Hausa": {
+   "waited": 64.7,
+   "sound": 102.42,
+   "bar": "Play recording Ready Download text",
+   "error": "",
+   "marks": 2,
+   "parts": [
+    {
+     "from": "turaina hiyace ƙarama amma cike da ƙasashe masu yancinkansu a tsari ana iya cewa yin tafiye tafiye tsakanin ƙasashen nanufin sai kasami takardun izinin shiga da ratsa wuraren bincike takardun tafiya",
+     "en": "Europe is a small continent but full of countries that are independent. Properly speaking, one can say that travelling between these countries means you must obtain documents giving permission to enter and to pass through checkpoints, travel documents.",
+     "issues": [
+      "\"Europe\" is stated without an [unclear] mark even though it is inferred from the doubtful transcript word \"turaina\"; the rest of the transcript does not make that place name certain."
+     ],
+     "model": "deepseek-flash"
+    },
+    {
+     "from": "saboda yanayin ƙarƙashin ruwa da ke sa gudana da mai da hankali a wurare masu zurfi sannan igiyar ruwa mafi zurfi na iya haduwa a wurin",
+     "en": "Because of underwater conditions that cause flow and concentration in deep places, the deepest wave can then converge there.",
+     "issues": [],
+     "model": "deepseek-flash"
+    },
+    {
+     "from": "babu wani ma'anar duniya wanda kayan masana'antu su ne kayan tarihi wasu hukumomin haraji sun ayyana kayan dasuka girma shekaru dari a matsayin kayan tarihi",
+     "en": "There is no worldwide definition that manufactured goods are historical artefacts. Some tax authorities have defined goods that have reached a hundred years of age as historical artefacts.",
+     "issues": [],
+     "model": "deepseek-flash"
+    },
+    {
+     "from": "bayan gina madatsar ruwa a s an baliyar ruwa da ke zuwa a kai a kai kuma yadda ƙasa zuwa kogi ya tsaya",
+     "en": "After building the dam, the [unclear: floodwater] that comes repeatedly [unclear: is known], and how the soil going to the river has stopped.",
+     "issues": [],
+     "model": "deepseek-flash"
+    }
+   ]
+  },
+  "ha_ng-long": {
+   "waited": 140.1,
+   "sound": 118.2,
+   "bar": "Play recording Ready Download text",
+   "error": "",
+   "marks": 10,
+   "parts": [
+    {
+     "from": "an kwatanta feretin gina ginan da ke yin sararin samaniya honkonk da ginshiki mai walkiya wanda aka bayyanata gaban ruwan viktoria habo",
+     "en": "The [unclear: feretin] of the building construction that makes up the Hong Kong skyline, with a shining foundation, which was shown in front of the water of Victoria Harbour, was described.",
+     "issues": [
+      "“Hong Kong” is supplied from the doubtful transcript word “honkonk” and is not marked [unclear].",
+      "“Victoria Harbour” is stated without [unclear] although “habo” is listed as doubtful."
+     ],
+     "model": "deepseek-flash"
+    },
+    {
+     "from": "aristoton masanin falsafani yayi tunanin cewa komay ya ƙunsica kuɗa daya ko fiya daga abubuwa hudu sun kasanci ƙasa huwa iska da wutateirnnakanckarewa da sashin ƙasa mai shiga teku mafi girmashi nakin george island mai dauke da mazauna",
+     "en": "Aristotle, the philosopher, thought that everything is composed of one or more of four things: earth, water, air and fire [unclear: wutateirnnakanckarewa]; and the section of land that extends into the sea, the largest is [unclear: nakin / possibly King] George Island, which has inhabitants.",
+     "issues": [],
+     "model": "deepseek-flash"
+    },
+    {
+     "from": "nav stsa haƙika akwai matsukar wahalar gano wajen koma aka idan kasan yaka sance kana shiga cikin kogonza ka ji kadaita ta kamaka kwatancin na aiki",
+     "en": "[unclear: without doubt?], truly there is the problem of the difficulty of finding where to return to. If you know that it is so, when you enter the cave you will feel a loneliness [unclear: like yours]; [unclear: the comparison of work works/is apt].",
+     "issues": [],
+     "model": "deepseek-flash"
+    },
+    {
+     "from": "duk akan mitaghdag wasu ƙwayar zarra suna da nucle mai canzawa wanda ya nuna cewa suna iya rabewa da yar karfaffawa ko babu",
+     "en": "All [unclear: mitochondria?] some [unclear: cells/atoms] have a variable nucleus, which indicates that they can divide with [unclear: little reinforcement] or without.",
+     "issues": [],
+     "model": "deepseek-flash"
+    },
+    {
+     "from": "a wannan nokaci na tarihin tarayyan turai cocin katilika wadda ta yi ƙarfi da arizigi ta fuskanci bincike halin da ke takan cutut tukan gwakwalwa da haraya yana tallafawa masa na kimiya a cikin bincike msu",
+     "en": "At this time in the history of the European Union, the Catholic Church, which has become strong through wealth, faces an inquiry into the situation surrounding diseases of the brain and [unclear: imagination?], and it supports scientists in their research.",
+     "issues": [],
+     "model": "deepseek-flash"
+    }
+   ]
+  }
+ },
+ "correct_hausa_same_sentences": {
+  "note": "same four sentences as Sample in Hausa, FLEURS Hausa text instead of the speech model text, copied from the console",
+  "english": [
+   "Europe is a small continent but full of independent countries. [unclear: In an orderly arrangement] it can be said that travelling between the countries means you must obtain entry-permit documents and pass through travel-document inspection points.",
+   "Because the underwater conditions that cause flow and concentration in deep places, and the deepest wave can meet there.",
+   "There is no universal definition that manufactured goods are antiques. Some tax authorities have defined goods that are more than 100 years old as antiques.",
+   "After the dam was built in 1963, the floods that used to come regularly and the washing of soil into the river stopped."
+  ]
+ },
+ "usd_total": 0.16180956
+}

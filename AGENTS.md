@@ -13,11 +13,11 @@ This public repo will hold both products in one place, **two folders, one contra
   the prose contract. **The contract is the only link between the two products.** Insights builds
   on what the app exports; change the contract on both sides together.
 
-Current stage (22 Dec 2026): Phase 0 documents are done; on owner direction a **whole-loop
+Current stage (29 Dec 2026, details in the handoff at the top of `STATE.md`): Phase 0 documents are done; on owner direction a **whole-loop
 prototype** is being built under `app/`, **as a mobile HTML version tried in a browser first; the
-Android emulator is no longer used** and the APK comes after (`DECISIONS.md` §16). Emulator steps in
-the older `.agent/` plans are superseded. **Pilot first, training later** (§17): build pilot, polish, then
-Insights, then release. `insights/` does not exist yet. Do not invent other
+Android emulator is no longer used** and the APK after it (`DECISIONS.md` §16; it now builds but has not run on a phone). Emulator steps in
+the older `.agent/` plans are superseded. **Pilot first, training later** (§17), with DeepSeek English in the app
+(§18): polish, real phone, helper online, then Insights, then release. `insights/` does not exist yet. Do not invent other
 build/test commands — create the scaffolding when a phase needs it.
 
 ## Read first
@@ -135,19 +135,23 @@ build/test commands — create the scaffolding when a phase needs it.
   open http://localhost:8765. No build step, no dependencies in `app/www/`. Only
   `app/www/js/engine.js` may differ between browser and APK. The server is development-only,
   listens on 127.0.0.1 and logs counts only.
+- **Drawn phone:** http://localhost:8765/phone (`app/dev-server/preview/`, never packaged).
+- `app/helper-server/server.py` — the only program that may hold the DeepSeek key (§15, §18). Default is
+  sample answers without cost; `--live --max-usd X` spends money, so only with the owner's approval.
 - `app/` — Capacitor 9.2.0 shell, appId `ng.saurara.prototype`. Web UI in `app/www/`; native code
   in `app/android/app/src/main/java/ng/saurara/prototype/` (`SherpaTranscribePlugin.kt` is the
-  plugin bridging JS to sherpa-onnx ASR and the hand-written ONNX Runtime Marian translator).
-  Engine and runtime pins: `app/SHERPA-PIN.md`, `app/TRANSLATION-PIN.md`. The APK build
-  commands are in `app/README.md`; its emulator steps are history (§16).
+  plugin the pages call for speech to text, saving the `.txt` and keeping the screen on).
+  Engine pin: `app/SHERPA-PIN.md` (`app/TRANSLATION-PIN.md` is history: the on-phone translator was
+  removed 29 Dec 2026). The APK build commands are in `app/README.md`; its emulator steps are
+  history (§16).
 - Toolchain gotchas (Windows PowerShell): plain `npm` on PATH is a silent stub — use
   `& "$env:ProgramFiles\nodejs\npm.cmd"` / `npx.cmd` (Node v24.15.0). Gradle needs
   `$env:JAVA_HOME="D:\Android\android-studio\jbr"` (PATH JDK 17 is too old for AGP 9.4). Do not
   apply the `org.jetbrains.kotlin.android` plugin (AGP has built-in Kotlin). Build:
   `npx cap sync android` in `app/`, then `.\gradlew.bat assembleDebug` in `app/android/`.
 - Local-only, gitignored, must be restored on a fresh clone: the sherpa-onnx AAR in
-  `android/app/libs/`, model files under `android/app/src/main/assets/model/`, sample audio.
-  Probes report counts only (`recognizerCreated`, `sampleChars`) — never log transcript text.
+  `android/app/libs/` and the Omnilingual model under `android/app/src/main/assets/model/`.
+  The plugin logs counts and timings only — never log transcript text.
 - `app/tools/translation-export/` — scripts that exported opus-mt-ha-en to ONNX (contain
   machine-specific temp paths).
 - `evaluation/evaluate.py` — resumable WER/CER scorer on FLEURS test splits from

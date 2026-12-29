@@ -17,23 +17,17 @@ android {
         applicationId "ng.saurara.prototype"
         minSdkVersion rootProject.ext.minSdkVersion
         versionCode 1
-        versionName "1.0"
+        versionName "0.1-pilot"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
-        ndk { abiFilters 'x86_64', 'arm64-v8a' }
+        ndk { abiFilters 'arm64-v8a' }   // 64-bit phones only
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
              // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
-    packaging {
-        jniLibs {
-            // sherpa-onnx and onnxruntime-android both bundle libonnxruntime.so;
-            // keep the ORT 1.32.0 copy (declared first in dependencies).
-            pickFirsts += ["lib/x86_64/libonnxruntime.so", "lib/arm64-v8a/libonnxruntime.so",
-                           "lib/armeabi-v7a/libonnxruntime.so", "lib/x86/libonnxruntime.so"]
-        }
-    }
+    // Stored, not squeezed: the speech model hardly shrinks, and the app can then read its size.
+    androidResources { noCompress += ['onnx'] }
     buildTypes {
         release {
             minifyEnabled true
@@ -44,10 +38,6 @@ android {
 
 dependencies {
     implementation fileTree(include: ['*.jar'], dir: 'libs')
-    // P3 translation runner (see ../../TRANSLATION-PIN.md); MIT-licensed.
-    // Declared BEFORE the sherpa AAR so its libonnxruntime.so wins the
-    // pickFirst merge below (both AARs bundle that file).
-    implementation "com.microsoft.onnxruntime:onnxruntime-android:1.32.0"
     // Pinned prebuilt sherpa-onnx (see ../../SHERPA-PIN.md); gitignored, never committed.
     implementation files("libs/sherpa-onnx-2.0.4.aar")
     implementation "org.jetbrains.kotlin:kotlin-stdlib:2.0.21"

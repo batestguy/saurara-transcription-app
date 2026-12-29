@@ -219,6 +219,16 @@ Amended 21 December 2026 (section 15): uploads go through the owner-run helper s
 
 **Sources:** owner instructions (22 December 2026).
 
+## 18. DeepSeek is part of the app given to the NGO, decided 29 December 2026
+
+**Decision:** On 29 December 2026 the owner decided that the DeepSeek clean-up and English translation are part of the final app, with the key kept safe on our own server. This replaces the sentence in section 17 that kept them out of the pilot. The look is to be polished first, in a browser page drawn as a phone, before the app is tried on a real phone.
+
+**What it means:** section 15 applies (key only on the server, spending limit, text only, no text logged, consent wording says so). One change to the flow in section 15: English is made when the user asks for it, not before they see the transcript, because the 22 December trial showed that misheard words are the larger cause of wrong English (`STATE.md`), so correcting first helps.
+
+**Needed before the phone can use it:** a host for the server, sign-in for each NGO (without it anyone who finds the address spends the owner's money), a rate limit, the `meteorjson` licence point in `LICENCE-AUDIT.md`, and contract 1.1 for the export. None is done.
+
+**Sources:** owner instruction (29 December 2026).
+
 ## Status of Phase 0 items
 
 **Done**

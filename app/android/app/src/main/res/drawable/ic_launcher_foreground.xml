@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sound, in the app's millet yellow. Drawn for Saurara. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:pathData="M34,47v14M44,37v34M54,29v50M64,40v28M74,48v12"
+        android:strokeColor="#F2B632" android:strokeWidth="6" android:strokeLineCap="round" />
+</vector>

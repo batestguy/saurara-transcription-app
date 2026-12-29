@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Saurara on a phone</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/preview/phone.css">
+</head>
+<body>
+<main>
+  <div class="space">
+    <div class="phone">
+      <div class="status" aria-hidden="true">
+        <span id="time"></span><span class="camera"></span>
+        <svg viewBox="0 0 54 14" width="54" height="14" fill="currentColor"><path d="M0 13 13 0v13zM28 13 19 4a13 13 0 0 1 18 0z"/><rect x="43" y="1" width="8" height="12" rx="2"/><rect x="45.5" y="0" width="3" height="2"/></svg>
+      </div>
+      <iframe id="app" src="/" title="Saurara" allow="microphone"></iframe>
+      <div class="gesture" aria-hidden="true"><i></i></div>
+    </div>
+  </div>
+  <aside>
+    <h1>Saurara on a phone</h1>
+    <button type="button" id="samples">Add sample recordings</button>
+    <button type="button" id="small" aria-pressed="false">Small phone</button>
+    <p id="said" role="status"></p>
+  </aside>
+</main>
+<script type="module" src="/preview/phone.js"></script>
+</body>
+</html>

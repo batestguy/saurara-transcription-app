@@ -1,5 +1,10 @@
 {
   "appId": "ng.saurara.prototype",
   "appName": "Saurara",
-  "webDir": "www"
+  "webDir": "www",
+  "loggingBehavior": "none",
+  "backgroundColor": "#1f2a5c",
+  "plugins": {
+    "SystemBars": { "style": "DARK", "initialViewportFitValueHint": "cover" }
+  }
 }

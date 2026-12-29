@@ -1,12 +1,13 @@
 """Local stand-in for the phone's speech engine, so the app's screens can be tried in a browser.
 
   .local/saurara-eval/venv/Scripts/python.exe app/dev-server/server.py
-  then open http://localhost:8765
+  then open http://localhost:8765/phone (the app inside a drawn phone) or http://localhost:8765
 
-Serves app/www/ and one endpoint, POST /api/transcribe: raw 16 kHz mono int16 little-endian
+Serves app/www/ and two endpoints. POST /api/english is passed on to app/helper-server/server.py,
+the program that holds the DeepSeek key; this one never sees the key. POST /api/transcribe: raw 16 kHz mono int16 little-endian
 PCM in (at most MAX_SECONDS), {"text", "modelId"} out, from the same pinned Omnilingual CTC
-export the APK uses. Development only. It listens on 127.0.0.1, makes no network calls, writes
-no audio or text to disk, and logs neither.
+export the APK uses. Development only. It listens on 127.0.0.1, calls nothing but the helper on this
+computer, writes no audio or text to disk, and logs neither.
 """
 from __future__ import annotations
 
@@ -15,19 +16,24 @@ import json
 import sys
 import threading
 import time
+import urllib.error
+import urllib.request
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 WWW = REPO / "app" / "www"
+PREVIEW = Path(__file__).resolve().parent / "preview"   # the drawn phone: never part of the app
+SAMPLES = REPO / ".local/samples"                       # made by make_samples.py
+HELPER = "http://127.0.0.1:8770/english"
 MODEL_DIR = REPO / ".local/saurara-eval/models/omnilingual-ctc-300m-int8-6abf1ece"
 MODEL_ID = ("csukuangfj/sherpa-onnx-omnilingual-asr-1600-languages-300M-ctc-int8-2025-11-12"
             "@6abf1ece20cd2308bdb7d13cd78ec1c44fa4c094")   # same id as evaluation/evaluate.py
 RATE = 16000
 MAX_SECONDS = 40
 CSP = ("default-src 'self'; media-src 'self' blob:; img-src 'self' data:; "
-       "object-src 'none'; base-uri 'none'; frame-ancestors 'none'")
+       "object-src 'none'; base-uri 'none'; frame-ancestors 'self'")
 
 
 class Engine:
@@ -57,6 +63,15 @@ class Handler(SimpleHTTPRequestHandler):
         self.engine, self.hosts = engine, hosts
         super().__init__(*args, directory=str(WWW), **kw)
 
+    def translate_path(self, path):
+        clean = path.split("?")[0]
+        if clean == "/phone":
+            return str(PREVIEW / "phone.html")
+        for prefix, folder in (("/preview/", PREVIEW), ("/samples/", SAMPLES)):
+            if clean.startswith(prefix):
+                return str(folder / Path(clean).name)
+        return super().translate_path(path)
+
     def end_headers(self):
         self.send_header("Content-Security-Policy", CSP)
         self.send_header("Cache-Control", "no-store")
@@ -79,6 +94,8 @@ class Handler(SimpleHTTPRequestHandler):
         if self.headers.get("Host") not in self.hosts or self.headers.get("X-Saurara") != "1":
             self.close_connection = True
             return self.reply(403, {"error": "forbidden"})
+        if self.path == "/api/english":
+            return self.english()
         if self.path != "/api/transcribe":
             self.close_connection = True
             return self.reply(404, {"error": "not found"})
@@ -100,6 +117,24 @@ class Handler(SimpleHTTPRequestHandler):
               f"chars={len(text)}", flush=True)
         self.reply(200, {"text": text, "modelId": MODEL_ID})
 
+    def english(self):
+        try:
+            size = int(self.headers.get("Content-Length", ""))
+        except ValueError:
+            size = 0
+        if not 0 < size <= 20000:
+            self.close_connection = True
+            return self.reply(400, {"error": "This part is too long."})
+        ask = urllib.request.Request(HELPER, self.rfile.read(size), {"X-Saurara": "1"})
+        try:
+            with urllib.request.urlopen(ask, timeout=600) as r:
+                status, body = 200, json.load(r)
+        except urllib.error.HTTPError as e:
+            status, body = e.code, json.load(e)
+        except OSError:
+            status, body = 503, {"error": "The English helper is not running."}
+        self.reply(status, body)
+
 
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -111,7 +146,7 @@ def main() -> None:
         sys.exit(f"speech model not found in {a.model_dir}")
     handler = partial(Handler, engine=Engine(a.model_dir, a.threads),
                       hosts={f"localhost:{a.port}", f"127.0.0.1:{a.port}"})
-    print(f"Saurara browser version: http://localhost:{a.port}  (Ctrl+C stops it)", flush=True)
+    print(f"Saurara browser version: http://localhost:{a.port}/phone  (Ctrl+C stops it)", flush=True)
     try:
         ThreadingHTTPServer(("127.0.0.1", a.port), handler).serve_forever()
     except KeyboardInterrupt:

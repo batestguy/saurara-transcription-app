@@ -4,6 +4,7 @@ import { RATE, decodeTo16k, split, toWav, clip, pcmFromWav } from './audio.js';
 
 const view = document.getElementById('view');
 const live = document.getElementById('live');
+const bar = document.querySelector('.bar'), homeBar = [...bar.children];
 const LANG = { ha: 'Hausa', en: 'English' };
 const CONSENT_VERSION = 'draft-2026-12-22';   // wording awaits the owner's sign-off
 const running = new Map();                    // recording id -> progress text
@@ -35,7 +36,7 @@ const ICONS = {
   mic: 'M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3',
   upload: 'M12 16V4M7 9l5-5 5 5M5 20h14', download: 'M12 4v12M7 11l5 5 5-5M5 20h14',
   play: 'M8 5v14l11-7z', pause: 'M8.5 6v12M15.5 6v12', stop: 'M7 7h10v10H7z',
-  check: 'M5 12.5l4.5 4.5L19 7.5', back: 'M15 5l-7 7 7 7', next: 'M12 5v14M6 13l6 6 6-6',
+  check: 'M5 12.5l4.5 4.5L19 7.5', back: 'M15 5l-7 7 7 7', next: 'M12 5v14M6 13l6 6 6-6', edit: 'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3', forward: 'M9 5l7 7-7 7',
 };
 function icon(name) {
   const make = (tag, attrs) => { const n = document.createElementNS('http://www.w3.org/2000/svg', tag);
@@ -57,34 +58,42 @@ const ticked = ({ turns }) => turns.filter((t) => t.checkedAt).length;
 const checked = (item) => `${ticked(item)} of ${item.turns.length} checked`;
 const status = (item) => running.get(item.id) ?? (!finished(item)
   ? `Paused, ${item.turns.length} of ${item.pieces.length} written`
-  : ticked(item) === item.turns.length ? 'Checked' : checked(item));
+  : (ticked(item) === item.turns.length ? 'Checked' : checked(item)) + (translated(item) ? `, ${item.language === 'ha' ? 'English' : 'clean copy'} ready` : ''));
+
+// turn.english is made from the words as they stood then (from). If those words change later, it is out of date.
+// english.text is what the helper wrote and never changes; english.corrected is the user's version.
+const stale = (t) => words(t).trim() !== '' && t.english?.from !== words(t);
+const english = (t) => (t.english && words(t).trim() ? t.english.corrected ?? t.english.text : '');
+const translated = ({ turns }) => turns.some((t) => t.english) && !turns.some(stale);
+const COPY = { ha: { tabs: ['Hausa', 'English'], make: 'Make English copy', doing: 'Writing English', first: 'Check the Hausa first for better English.' },
+  en: { tabs: ['Transcript', 'Clean copy'], make: 'Make clean copy', doing: 'Tidying up', first: 'Check the transcript first for a better copy.' } };
 
 // A recording drawn as a strip of cloth: one band per part, as wide as the part is long.
 // Pale = not transcribed yet, mid = transcribed, dark = checked. The same facts always stand beside it in words.
-function strip(item, attrs = { 'aria-hidden': 'true' }) {
+function strip(item, attrs = { 'aria-hidden': 'true' }, done = (t) => t.checkedAt) {
   return el('div', { className: item.pieces.length > 40 ? 'strip fine' : 'strip', attrs }, ...item.pieces.map(([a, b], i) => {
-    const t = item.turns[i], band = el('i', { className: !t ? '' : t.checkedAt ? 'done' : 'heard' });
+    const t = item.turns[i], band = el('i', { className: !t ? '' : done(t) ? 'done' : 'heard' });
     band.style.flexGrow = b - a;
     return band;
   }));
 }
 
-function show(title, ...kids) {
+// Inner pages carry their name in the bar, beside the way back. The home page and dark pages keep the plain bar.
+function show(title, ...kids) { draw(title, kids, false); }
+// A dark page with one thing to do.
+function stage(title, ...kids) { draw(title, kids, true); }
+function draw(title, kids, dark) {
   const h = el('h1', { tabIndex: -1 }, title);
-  const back = /^#\/./.test(location.hash) ? el('a', { className: 'back', href: '#/' }, icon('back'), 'Recordings') : null;
   const top = kids.find((k) => k?.className === 'top');   // the home page's dark top holds its own heading
+  const inner = !dark && !top && /^#\/./.test(location.hash);
   top?.prepend(h);
-  document.body.className = '';
-  view.replaceChildren(...[back, top ? null : h, ...kids].filter((k) => k != null));
+  bar.className = inner ? 'bar inner' : 'bar';
+  bar.replaceChildren(...(inner ? [el('a', { className: 'back', href: '#/' }, icon('back'), unseen('Recordings')), h] : homeBar));
+  document.body.className = dark ? 'dark' : '';
+  view.replaceChildren(...[inner || top ? null : h, ...kids].filter((k) => k != null));
   document.title = `${title} – Saurara`;
   scrollTo(0, 0);
   h.focus();
-}
-// A dark page with one thing to do.
-function stage(...args) {
-  show(...args);
-  document.body.className = 'dark';
-  view.querySelector('.back')?.remove();
 }
 
 // ---------- drawings: sound above, writing below, in the same four parts
@@ -118,7 +127,7 @@ async function home(me) {
     const held = list.contains(document.activeElement) ? document.activeElement.hash : null;
     list.replaceChildren(...all.map((i) => { const text = status(i);
       return el('li', {}, el('a', { href: `#/r/${i.id}` }, el('strong', {}, i.title), strip(i),
-        el('span', { className: 'row' }, el('span', { className: 'state' }, text === 'Checked' ? icon('check') : null, text),
+        el('span', { className: 'row' }, el('span', { className: 'state' }, text.startsWith('Checked') ? icon('check') : null, text),
           el('span', { className: 'quiet' }, lately(i.createdAt))))); }));
     if (held) [...list.querySelectorAll('a')].find((a) => a.hash === held)?.focus();
   };
@@ -143,12 +152,16 @@ function help() {
   show('How it works', el('ol', { className: 'steps' }, ...[
     [wave(), 'Ask, then record', 'Or upload a recording you already have.'],
     [drawn(SIZES.slice(1).map(() => part)), 'Saurara writes a first draft', 'Keep it open while it works.'],
-    [drawn(SIZES.map(() => ({ ...part, checkedAt: 'x' }))), 'Listen, fix, tick', 'Then download the text.'],
+    [drawn(SIZES.map(() => ({ ...part, checkedAt: 'x' }))), 'Listen, fix, tick', 'You know what was said.'],
+    [writing(), 'Get it in English', 'An AI writes it. Read it, then download.'],
   ].map(([picture, name, text]) => el('li', {}, picture, el('h2', {}, name), el('p', {}, text)))),
   el('h2', {}, 'Good to know'),
   el('ul', { className: 'facts' }, ...[
     'Expect mistakes. In our test, about one Hausa word in three was wrong.',
-    'Sound and text are kept only on this device. Download the text to have a copy.',
+    'The English can be wrong too. Fixing the Hausa first makes it better.',
+    'Words in yellow are guesses.',
+    'The sound stays on this device. For the English, only the text is sent to DeepSeek.',
+    'Download the text to have a copy.',
     'If you leave while recording, it stops and saves.',
     'What Saurara first wrote is always kept. After you change a part, tap Original to see it.',
   ].map((text) => el('li', {}, text))));
@@ -193,7 +206,7 @@ function fresh(uploading) {
   } } });
   const choose = el('label', { className: 'button main', htmlFor: 'file' }, icon('upload'), 'Everyone agreed, choose file');
   const ask = el('section', { hidden: true }, el('div', { className: 'row' }, el('h2', {}, 'Read this aloud'),
-    el('span', { className: 'chip' }, 'Draft wording')), words, ...(uploading ? [file, choose] : [record]));
+    el('span', { className: 'chip' }, 'Draft wording')), words, el('div', { className: 'dock' }, ...(uploading ? [file, choose] : [record])));
   let recorder, stream, timer, level, agreedAt, closed = false;
 
   const language = () => langs.find((r) => r.checked)?.value;
@@ -219,6 +232,8 @@ function fresh(uploading) {
     recorder = new MediaRecorder(stream);
     recorder.ondataavailable = (e) => parts.push(e.data);
     recorder.onstop = () => {
+      engine.keepAwake(false);
+      document.removeEventListener('visibilitychange', left);
       clearInterval(timer);
       level?.stop();
       stream.getTracks().forEach((t) => t.stop());
@@ -226,6 +241,9 @@ function fresh(uploading) {
       use(new Blob(parts, { type: recorder.mimeType }), `Recording ${now.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}, `
         + now.toLocaleTimeString('en-GB', { timeStyle: 'short' }));
     };
+    const left = () => { if (engine.deafWhenHidden && document.hidden && recorder.state === 'recording') recorder.stop(); };
+    document.addEventListener('visibilitychange', left);
+    engine.keepAwake(true);
     const t0 = Date.now();
     const time = el('p', { className: 'clock' }, '0:00');
     timer = setInterval(() => { time.textContent = clock((Date.now() - t0) / 1000); }, 500);
@@ -269,10 +287,11 @@ function fresh(uploading) {
 }
 
 // ---------- transcribing: saved after every piece, so a closed page can continue
+const mark = (id, text) => { running.set(id, text); dispatchEvent(new CustomEvent('progress', { detail: { id } })); };
 async function transcribe(id) {
   if (running.has(id)) return;
-  const mark = (text) => { running.set(id, text); dispatchEvent(new CustomEvent('progress', { detail: { id } })); };
-  mark('Starting');
+  mark(id, 'Starting');
+  engine.keepAwake(true);
   let error = '';
   try {
     const pcm = await pcmFromWav(await store.getAudio(id));
@@ -280,7 +299,7 @@ async function transcribe(id) {
       const item = await store.get(id);
       if (!item || finished(item)) break;
       const n = item.turns.length, [from, to] = item.pieces[n];
-      mark(`Writing part ${n + 1} of ${item.pieces.length}`);
+      mark(id, `Writing part ${n + 1} of ${item.pieces.length}`);
       const { text, modelId } = await engine.transcribe(pcm.slice(from, to));
       const now = await store.get(id);   // re-read: it may have been deleted meanwhile
       if (!now) break;
@@ -291,68 +310,64 @@ async function transcribe(id) {
   } catch (e) {
     error = e.message || 'Something went wrong.';
   }
+  engine.keepAwake(false);
+  running.delete(id);
+  dispatchEvent(new CustomEvent('progress', { detail: { id, error, done: true } }));
+}
+
+// ---------- English: only the parts that have none yet, or whose words changed since. Each part is saved as it arrives.
+async function translate({ id, language, turns }) {
+  if (running.has(id)) return;
+  const todo = turns.flatMap((t, i) => (stale(t) ? [i] : [])), all = todo.length;
+  let done = 0, error = '';
+  const tell = () => mark(id, `${COPY[language].doing}, ${done} of ${all}`);
+  const work = async () => {
+    while (todo.length && !error) {
+      const i = todo.shift(), t = (await store.get(id))?.turns[i];
+      if (!t) return;
+      const from = words(t), { text, issues, model, prompts } = await engine.english(language, from);
+      await store.update(id, (now) => { now.turns[i].english = { from, text, issues, model, prompts, at: new Date().toISOString() }; });
+      done++;
+      tell();
+    }
+  };
+  tell();
+  engine.keepAwake(true);
+  await Promise.all([work(), work(), work()].map((w) => w.catch((e) => { error ||= e.message || 'Something went wrong.'; })));
+  engine.keepAwake(false);
   running.delete(id);
   dispatchEvent(new CustomEvent('progress', { detail: { id, error, done: true } }));
 }
 
 // ---------- one recording
-async function recording(me, id, error = '') {
+async function recording(me, id, second) {
   const item = await store.get(id);
   if (me !== screen) return;
   if (!item) return show('Recording not found', el('a', { className: 'button', href: '#/' }, 'See all recordings'));
-  if (!finished(item)) return unfinished(me, item, error);
-
+  if (!finished(item)) return unfinished(me, item);
   const wav = await store.getAudio(id);
   if (me !== screen) return;
+  (second ? copy : transcript)(me, item, wav);
+}
+
+// Two pages of the same recording, one tap apart. replace: Back then leads to the list, not through the tabs.
+function tabs(item, second) {
+  const names = COPY[item.language].tabs, base = `#/r/${item.id}`;
+  return el('nav', { className: 'tabs', attrs: { 'aria-label': 'Copies' } }, ...names.map((name, i) => {
+    const here = !!i === second, href = i ? `${base}/en` : base;
+    return el('a', { href, attrs: here ? { 'aria-current': 'page' } : {}, on: { click: (e) => { e.preventDefault(); if (!here) location.replace(href); } } }, name);
+  }));
+}
+
+// One sound at a time: a part stops the whole recording and any other part, and the other way round.
+// blocks: the page's elements for the parts, in order, so the one being heard can be marked.
+function sounds(item, wav, blocks) {
   const url = URL.createObjectURL(wav);
-  const hausa = item.language === 'ha';
-  const count = el('span', { className: 'count' }), saved = el('span', { className: 'quiet' });
-  const next = el('button', { type: 'button', on: { click: go } });
-  let savedTimer;
-  let bands = strip(item), at = -1;   // at: the part last worked on
-  const left = () => item.turns.map((t, i) => (t.checkedAt ? -1 : i)).filter((i) => i >= 0);
-  function recount() {
-    count.textContent = checked(item);
-    const more = left().length > 0;
-    next.replaceChildren(icon(more ? 'next' : 'download'), more ? 'Next' : 'Download', unseen(more ? ' unchecked part' : ' text'));
-    next.className = more ? '' : 'main';
-    next.disabled = !more && download.disabled;
-    const now = strip(item);
-    bands.replaceWith(now);
-    bands = now;
-  }
-  function go() {
-    const n = left().find((i) => i > at) ?? left()[0];
-    if (n == null) return saveTxt(item);
-    const target = view.querySelectorAll('.part h2')[n];
-    at = n;
-    target.focus({ preventScroll: true });
-    target.scrollIntoView({ block: 'start' });
-  }
-  const download = el('button', { type: 'button', className: 'main', on: { click: () => saveTxt(item) } }, icon('download'), 'Download text');
-  const ready = () => { download.disabled = ![...item.turns.map(words), item.finalText].some((t) => t.trim());
-    next.disabled = !left().length && download.disabled; };
-
-  async function keep(note, before = '') {
-    ready();
-    clearTimeout(savedTimer);
-    try {
-      await store.save(item);
-      note.textContent = before;
-      saved.textContent = 'Saved';
-      savedTimer = setTimeout(() => { saved.textContent = ''; }, 1500);
-    } catch {
-      saved.textContent = '';
-      note.textContent = 'Not saved. Download your text now.';
-      say(note.textContent);
-    }
-  }
-
-  // One sound at a time: a part stops the whole recording and any other part, and the other way round.
   const whole = el('audio', { src: url, on: { play: () => { stop(); follow(); }, pause: follow, timeupdate: follow, ended: follow } });
   const all = el('button', { type: 'button', className: 'play', on: { click: () => (whole.paused ? whole.play() : whole.pause()) } },
     icon('play'), icon('pause'), unseen('Play recording'));
   const head = el('b', { hidden: true });
+  let bands = el('i');
   // Pressing the strip plays from that place. Without a pointer, each part has its own Play button.
   const seek = el('span', { className: 'seek', on: { click: (e) => {
     const box = seek.getBoundingClientRect();
@@ -365,7 +380,7 @@ async function recording(me, id, error = '') {
     all.lastChild.textContent = on ? 'Pause recording' : 'Play recording';
     head.hidden = !t || whole.ended;
     head.style.left = `${100 * t / item.seconds}%`;
-    view.querySelectorAll('.part').forEach((p, i) => p.classList.toggle('now', on && t >= item.turns[i].start && t < item.turns[i].end));
+    blocks().forEach((p, i) => p.classList.toggle('now', on && t >= item.turns[i].start && t < item.turns[i].end));
   }
   const player = new Audio();
   let playing = null, clipUrl = '';
@@ -392,7 +407,76 @@ async function recording(me, id, error = '') {
       say(note.textContent);
     });
   }
-  cleanup = () => { stop(); whole.pause(); clearTimeout(savedTimer); URL.revokeObjectURL(url); };
+  return { all, seek, whole, play, bands: (fresh) => { bands.replaceWith(fresh); bands = fresh; },
+    close: () => { stop(); whole.pause(); URL.revokeObjectURL(url); } };
+}
+
+// What both pages share: saving one part's changes, and the download.
+function saver(item) {
+  const saved = el('span', { className: 'quiet' }), problem = el('p', { className: 'error', attrs: { role: 'alert' } });
+  let timer;
+  return { saved, problem, close: () => clearTimeout(timer),
+    async keep(change, note, before = '') {
+      clearTimeout(timer);
+      try {
+        await store.update(item.id, change);
+        note.textContent = before;
+        saved.textContent = 'Saved';
+        timer = setTimeout(() => { saved.textContent = ''; }, 1500);
+      } catch {
+        saved.textContent = '';
+        note.textContent = 'Not saved. Download your text now.';
+        say(note.textContent);
+      }
+    },
+    async take() {
+      problem.textContent = '';
+      try { if (await saveTxt(item)) say('Downloaded'); } catch (e) { problem.textContent = e.message; problem.scrollIntoView({ block: 'center' }); }
+    } };
+}
+const hasText = (item) => [...item.turns.map(words), item.finalText].some((t) => t.trim());
+// Final text typed before 29 Dec 2026, when there was one box for the whole recording. Still shown and downloaded.
+const earlier = (item) => (item.finalText.trim() ? el('section', { className: 'extra' }, el('h2', {}, 'Earlier final text'),
+  el('p', { className: 'original', lang: 'en' }, item.finalText)) : null);
+
+// ---------- first tab: the words as spoken
+function transcript(me, item, wav) {
+  const hausa = item.language === 'ha';
+  const { saved, problem, keep, take, close } = saver(item);
+  const sound = sounds(item, wav, () => view.querySelectorAll('.part'));
+  const count = el('span', { className: 'count' });
+  const next = el('button', { type: 'button', on: { click: go } });
+  const download = el('button', { type: 'button', on: { click: take } }, icon('download'), 'Download text');
+  let at = -1;   // the part last worked on
+  const left = () => item.turns.map((t, i) => (t.checkedAt ? -1 : i)).filter((i) => i >= 0);
+  function recount() {
+    count.textContent = checked(item);
+    const more = left().length > 0, ready = translated(item);
+    next.replaceChildren(...(more ? [icon('next'), 'Next', unseen(' unchecked part')]
+      : ready ? [icon('download'), 'Download', unseen(' text')] : [COPY[item.language].tabs[1], icon('forward')]));
+    next.className = more ? '' : 'main';
+    download.disabled = !hasText(item);
+    next.disabled = !more && download.disabled;
+    sound.bands(strip(item));
+  }
+  // To the first unchecked part after the last one worked on, then round to the top; when none is left, on to the English.
+  function go() {
+    const n = left().find((i) => i > at) ?? left()[0];
+    if (n == null) return translated(item) ? take() : location.replace(`#/r/${item.id}/en`);
+    const target = view.querySelectorAll('.part h2')[n];
+    at = n;
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({ block: 'start' });
+  }
+  // English arriving from the other tab's work
+  const onProgress = async ({ detail }) => {
+    const now = detail.id === item.id && await store.get(item.id);
+    if (!now || me !== screen) return;
+    item.turns.forEach((t, i) => { t.english = now.turns[i].english; });
+    recount();
+  };
+  addEventListener('progress', onProgress);
+  cleanup = () => { removeEventListener('progress', onProgress); sound.close(); close(); };
 
   function part(t, i) {
     const which = `, part ${i + 1}`;
@@ -412,6 +496,15 @@ async function recording(me, id, error = '') {
       peek.hidden = box.value === t.text;
       if (peek.hidden) { first.hidden = true; peek.setAttribute('aria-expanded', 'false'); }
     }
+    const record = (before) => {
+      const { corrected, checkedAt } = t;
+      keep((now) => {
+        now.turns[i].corrected = corrected;
+        if (checkedAt) now.turns[i].checkedAt = checkedAt; else delete now.turns[i].checkedAt;
+        if (corrected === undefined) delete now.turns[i].corrected;
+      }, note, before);
+      recount();
+    };
     function edit() {
       t.corrected = box.value;
       compare();
@@ -421,67 +514,136 @@ async function recording(me, id, error = '') {
         removed = 'Changed, so tick it again.';
         say(removed);
       }
-      keep(note, removed);
-      recount();
+      record(removed);
     }
     function mark() {
       removed = '';
       if (tick.checked) { t.corrected = box.value; t.checkedAt = new Date().toISOString(); } else delete t.checkedAt;
       flag.hidden = tick.checked;
-      keep(note);
-      recount();
+      record();
       say(checked(item));
     }
     compare();
     return el('section', { className: 'part', on: { focusin: () => { at = i; } } },
       el('div', { className: 'row' },
-        el('button', { type: 'button', className: 'play', on: { click: () => play(t, name, note) } }, icon('play'), icon('stop'), name, unseen(which)),
-        el('h2', { tabIndex: -1 }, unseen(`Part ${i + 1} `), el('span', { className: 'time' }, `${clock(t.start)} to ${clock(t.end)}`)),
-        sparse(t) ? flag : null),
-      box, first, note,
-      el('div', { className: 'row' }, peek, el('label', { className: 'check' }, tick, el('span', {}, 'Checked', unseen(which)))));
-  }
-
-  function english() {
-    const note = el('p', { className: 'note' });
-    const box = el('textarea', { id: 'final', value: item.finalText, spellcheck: true, lang: 'en',
-      attrs: { 'aria-label': 'English copy', 'aria-describedby': 'final-draft' },
-      on: { input: () => { item.finalText = box.value; keep(note); } } });
-    return el('details', { className: 'extra', open: !!item.finalText.trim() }, el('summary', {}, 'English copy'),
-      el('p', { className: 'quiet', id: 'final-draft' }, 'Draft – check against the Hausa'), box, note);
+        el('button', { type: 'button', className: 'play', on: { click: () => sound.play(t, name, note) } }, icon('play'), icon('stop'), name, unseen(which)),
+        el('h2', { tabIndex: -1 }, unseen(`Part ${i + 1} `), el('span', { className: 'time' }, clock(t.start), unseen(` to ${clock(t.end)}`))),
+        el('label', { className: 'check' }, tick, el('span', {}, 'Checked', unseen(which)))),
+      sparse(t) ? flag : null, box, peek, first, note);
   }
 
   // The name is asked for here, when there is something to name, and not before recording.
-  function naming() {
-    const input = el('input', { type: 'text', id: 'title', maxLength: 120, autocomplete: 'off' });
-    const problem = el('p', { className: 'note' });
-    const form = el('form', { hidden: true, on: { submit: async (e) => {
-      e.preventDefault();
-      const old = item.title;
-      item.title = input.value.trim() || old;
-      try { await store.save(item); } catch { item.title = old; problem.textContent = 'Not saved.'; return say('Not saved.'); }
-      view.querySelector('h1').textContent = item.title;
-      document.title = `${item.title} – Saurara`;
-      form.hidden = true; line.hidden = false;
-      open.focus();
-    } } }, el('label', { className: 'field', htmlFor: 'title' }, 'Place or group, not a person'),
-    el('div', { className: 'row' }, input, el('button', { type: 'submit' }, 'Save')), problem);
-    const open = el('button', { type: 'button', className: 'plain', on: { click: () => {
-      input.value = item.title; line.hidden = true; form.hidden = false; input.focus(); input.select();
-    } } }, 'Rename');
-    const line = el('div', { className: 'row' }, el('p', { className: 'quiet' }, `${LANG[item.language]}, ${length(item.seconds)}`), open);
-    return el('div', { className: 'naming' }, line, form);
-  }
+  const input = el('input', { type: 'text', id: 'title', maxLength: 120, autocomplete: 'off' });
+  const nameProblem = el('p', { className: 'note' });
+  const form = el('form', { className: 'naming', hidden: true, on: { submit: async (e) => {
+    e.preventDefault();
+    const title = input.value.trim() || item.title;
+    try { await store.update(item.id, (now) => { now.title = title; }); } catch { nameProblem.textContent = 'Not saved.'; return say('Not saved.'); }
+    item.title = bar.querySelector('h1').textContent = title;
+    document.title = `${title} – Saurara`;
+    form.hidden = true;
+    rename.focus();
+  } } }, el('label', { className: 'field', htmlFor: 'title' }, 'Place or group, not a person'),
+  el('div', { className: 'row' }, input, el('button', { type: 'submit' }, 'Save')), nameProblem);
+  const rename = el('button', { type: 'button', className: 'plain', on: { click: () => {
+    input.value = item.title; form.hidden = false; scrollTo(0, 0); input.focus(); input.select();
+  } } }, icon('edit'), unseen('Rename'));
 
-  ready();
   recount();
-  show(item.title, naming(),
-    el('div', { className: 'follow' }, all, el('div', { className: 'middle' }, el('div', { className: 'row' }, count, saved), seek), next, whole),
+  show(item.title, form,
     el('p', { className: 'hint' }, item.turns.some((t) => t.text) ? 'First draft. Listen, fix, tick.' : 'No words were heard.'),
-    ...item.turns.map(part),
-    hausa ? english() : item.finalText.trim() ? el('section', { className: 'extra' }, el('h2', {}, 'Earlier final text'),
-      el('p', { className: 'original', lang: 'en' }, item.finalText)) : null,
-    download, remover(item));
+    ...item.turns.map(part), problem,
+    el('p', { className: 'quiet' }, `${LANG[item.language]}, ${length(item.seconds)}, ${when(item.createdAt)}`), download, remover(item),
+    el('div', { className: 'follow' }, sound.all, el('div', { className: 'middle' }, sound.seek, el('div', { className: 'row' }, count, saved)), next, sound.whole));
+  bar.append(rename, tabs(item, false));
+}
+
+// ---------- second tab: English from Hausa, or a tidy copy of English speech. Made by the helper team, corrected by the user.
+const UNCLEAR = /\[unclear(?::\s*([^\]]*))?\]/gi;   // how the helpers mark a word they are guessing
+function marked(text) {
+  let from = 0;
+  const out = [];
+  for (const m of text.matchAll(UNCLEAR)) {
+    out.push(text.slice(from, m.index), el('mark', {}, m[1]?.trim() || '…', unseen(' (a guess)')));
+    from = m.index + m[0].length;
+  }
+  return [...out, text.slice(from)];
+}
+
+function copy(me, item, wav) {
+  const label = COPY[item.language], { saved, problem, keep, take, close } = saver(item);
+  const sound = sounds(item, wav, () => view.querySelectorAll('.para'));
+  const line = el('p', { className: 'count' }), hint = el('p', { className: 'hint' });
+  const sheet = el('div', { className: 'sheet' });
+  const make = (text) => el('button', { type: 'button', className: 'main', on: { click: () => { problem.textContent = ''; translate(item); } } }, text);
+  const dock = el('div', { className: 'follow' });
+  let shown = [];   // what each paragraph was drawn from, so one being edited is left alone
+
+  function para(t, i) {
+    const which = `, part ${i + 1}`, note = el('p', { className: 'note' }), name = unseen('Play');
+    const when = el('button', { type: 'button', className: 'plain when', on: { click: () => sound.play(t, name, note) } }, icon('play'), icon('stop'),
+      clock(t.start), name, unseen(which));
+    const out = el('section', { className: 'para' }, when);
+    if (!words(t).trim()) { out.append(el('p', { className: 'quiet' }, 'No words')); return out; }
+    if (!t.english) { const w = writing(); w.classList.add(running.has(item.id) ? 'busy' : 'idle'); out.append(w); return out; }
+    const read = el('button', { type: 'button', className: 'read', on: { click: () => { box.value = english(t); read.replaceWith(box); box.focus(); } } });
+    const box = el('textarea', { lang: 'en', spellcheck: true, attrs: { 'aria-label': `English text${which}` }, on: {
+      input: () => {
+        t.english.corrected = box.value;
+        keep((now) => { if (now.turns[i].english) now.turns[i].english.corrected = box.value; }, note);
+        head();
+      },
+      blur: () => { if (english(t).trim()) { fill(); box.replaceWith(read); } },
+    } });
+    const fill = () => read.replaceChildren(unseen(`Edit${which}: `), ...marked(english(t)));
+    fill();
+    const asked = t.english.issues?.length && t.english.corrected == null;
+    out.append(english(t).trim() ? read : box, ...[
+      stale(t) ? el('p', { className: 'chip' }, `${label.tabs[0]} changed`) : null,
+      asked ? el('details', {}, el('summary', {}, 'Look again', unseen(which)), el('ul', { className: 'facts' }, ...t.english.issues.map((x) => el('li', {}, x)))) : null,
+    ].filter(Boolean), note);
+    return out;
+  }
+  // The line above the text and the bar below it.
+  function head() {
+    const working = running.get(item.id), some = item.turns.some((t) => t.english), missing = item.turns.filter(stale).length;
+    const unchecked = item.turns.length - ticked(item), guesses = item.turns.some((t) => english(t).search(UNCLEAR) >= 0);
+    line.textContent = working ?? (missing ? `${missing} of ${item.turns.length} to do` : 'Ready');
+    hint.textContent = working ? 'Keep Saurara open' : !hasText(item) ? 'There are no words yet.'
+      : !some ? (unchecked ? label.first : 'Written by an AI. Needs internet.')
+        : guesses ? 'AI draft. Yellow words are guesses.' : 'AI draft. Tap to change it.';
+    sound.bands(strip(item, undefined, (t) => t.english && !stale(t)));
+    const middle = el('div', { className: 'middle' }, sound.seek, el('div', { className: 'row' }, line, saved));
+    dock.replaceChildren(...(!some && !working ? (hasText(item) ? [make(label.make)] : [])
+      : [sound.all, middle, working ? null : missing ? make('Continue') : el('button', { type: 'button', className: 'main', on: { click: take } }, icon('download'), 'Download', unseen(' text')), sound.whole].filter(Boolean)));
+  }
+  function body() {
+    sheet.hidden = !item.turns.some((t) => t.english) && !running.has(item.id);
+    picture.hidden = !sheet.hidden;
+    item.turns.forEach((t, i) => {
+      const now = JSON.stringify([t.english?.at, t.english?.from, words(t), running.has(item.id) && !t.english]);
+      if (shown[i] === now) return;
+      const fresh = para(t, i);
+      if (sheet.children[i]) sheet.children[i].replaceWith(fresh); else sheet.append(fresh);
+      shown[i] = now;
+    });
+  }
+  const picture = el('div', { className: 'picture' }, wave(), writing());
+  const onProgress = async ({ detail }) => {
+    const now = detail.id === item.id && await store.get(item.id);
+    if (!now || me !== screen) return;
+    item.turns.forEach((t, i) => { if (now.turns[i].english?.at !== t.english?.at) t.english = now.turns[i].english; });
+    body();
+    head();
+    if (detail.error) problem.textContent = detail.error;
+    else say(detail.done ? 'Ready' : line.textContent);
+  };
+  addEventListener('progress', onProgress);
+  cleanup = () => { removeEventListener('progress', onProgress); sound.close(); close(); };
+  body();
+  head();
+  show(item.title, hint, problem, picture, sheet, earlier(item), dock);
+  bar.append(tabs(item, true));
 }
 
 function unfinished(me, item, error) {
@@ -534,32 +696,35 @@ function remover(item) {
   return box;
 }
 
-function saveTxt(item) {
-  const typed = item.finalText.trim(), hausa = item.language === 'ha';
+async function saveTxt(item) {
+  const typed = item.finalText.trim(), hausa = item.language === 'ha', made = item.turns.filter((t) => english(t).trim());
+  const all = item.turns.length, parts = (n) => `${n} of ${all} ${all === 1 ? 'part' : 'parts'}`, time = (t) => `${clock(t.start)} to ${clock(t.end)}`;
+  const edited = made.filter((t) => t.english.corrected != null).length, old = made.filter(stale).length;
   const text = [item.title, `Recorded in ${LANG[item.language]}, added ${when(item.createdAt)}`,
-    `${ticked(item)} of ${item.turns.length} ${item.turns.length === 1 ? 'part' : 'parts'} checked against the sound`, '', `${LANG[item.language].toUpperCase()} TEXT`, '',
-    ...item.turns.flatMap((t) => [`${clock(t.start)} to ${clock(t.end)}${t.checkedAt ? '' : ' [not checked]'}`,
+    `${parts(ticked(item))} checked against the sound`, '',
+    ...(made.length ? [hausa ? 'ENGLISH COPY (AI draft)' : 'CLEAN COPY (AI draft)', '',
+      ...item.turns.flatMap((t) => [`${time(t)}${t.english && stale(t) ? ' [the text below was changed later]' : ''}`,
+        english(t).trim() || (words(t).trim() ? '(not made)' : '(no words)'), ''])] : []),
+    ...(typed ? ['FINAL TEXT SAVED EARLIER', '', typed, ''] : []),
+    `${LANG[item.language].toUpperCase()} TEXT`, '',
+    ...item.turns.flatMap((t) => [`${time(t)}${t.checkedAt ? '' : ' [not checked]'}`,
       words(t).trim() || (t.checkedAt ? '(no speech in this part)' : '(no words)'), '']),
-    ...(typed ? [hausa ? 'ENGLISH COPY (draft, check against the Hausa)' : 'FINAL TEXT SAVED EARLIER', '', typed, ''] : []),
     '---',
     `First written by a speech model (${item.modelId}), then open to correction by the user. The model gives no confidence scores.`,
     'Nobody has confirmed the parts marked [not checked]. They may still contain the model\'s mistakes.',
-    ...(typed ? [hausa ? 'The English copy was entered by the user.'
-      : 'The final text saved earlier was entered by the user, who may have started from the model\'s text.'] : []),
-    'No AI helper was used.', ''].join('\n').replace(/\r?\n/g, '\r\n');
-  const url = URL.createObjectURL(new Blob(['\ufeff', text], { type: 'text/plain;charset=utf-8' }));
+    ...(typed ? ['The final text saved earlier was entered by the user, who may have started from the model\'s text.'] : []),
+    ...(made.length ? [`The ${hausa ? 'English' : 'clean'} copy was written by an AI (DeepSeek ${[...new Set(made.map((t) => t.english.model))].join(', ')}, instructions `
+        + `${[...new Set(made.map((t) => t.english.prompts))].join(', ')}). The user changed ${parts(edited)}. It may be wrong.`,
+      '[unclear: word] marks a guess.', ...(old ? [`${parts(old)} of it are out of date.`] : [])] : ['No AI helper was used.']), ''].join('\n').replace(/\r?\n/g, '\r\n');
   const name = item.title.replace(/[\\/:*?"<>|\x00-\x1f]+/g, ' ').trim().slice(0, 80) || 'transcript';
-  el('a', { href: url, download: `${name}.txt` }).click();
-  setTimeout(() => URL.revokeObjectURL(url), 10000);
-  say('Downloaded');
+  return engine.saveText(`${name}.txt`, `\ufeff${text}`);
 }
 
-// ---------- routing
 function route() {
   cleanup(); cleanup = () => {};
   const me = ++screen;
-  const id = location.hash.match(/^#\/r\/(.+)$/)?.[1];
-  const page = id ? recording(me, id) : location.hash === '#/new' ? fresh() : location.hash === '#/upload' ? fresh(true)
+  const [, id, second] = location.hash.match(/^#\/r\/([^/]+)(\/en)?$/) ?? [];
+  const page = id ? recording(me, id, !!second) : location.hash === '#/new' ? fresh() : location.hash === '#/upload' ? fresh(true)
     : location.hash === '#/help' ? help() : home(me);
   Promise.resolve(page).catch(() => {
     if (me === screen) show('That did not work', el('p', {}, 'Your recordings could not be opened.'));

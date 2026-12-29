@@ -1,5 +1,33 @@
 # STATE.md — the repo's single state note, updated 29 December 2026. Read this first; `Saurara.txt` is the spec, `DECISIONS.md` the decisions.
 
+## Handoff — start here next session (29 December 2026)
+
+**The deliverable is an Android phone app for an NGO.** Order (owner): polish the look in the browser's drawn phone → try it on the owner's phone → put the English helper online → Saurara Insights → release both. Training comes later, on the NGO's consented interviews. Stop and report after each step.
+
+**Where it stands**
+
+| Piece | State |
+|---|---|
+| Pages (record, upload, correct, English, download) | Work in the browser. New look awaits the owner's feedback |
+| Phone app file | Builds (407 MB, arm64, debug-signed, holds the same speech model that was evaluated). **Never run on a phone** |
+| English helper (DeepSeek) | Works on this PC with a spending limit; one live run on public clips. **Not online, no sign-in, so not usable from the phone** |
+| Saurara Insights, contract 1.1, edit log, speaker labels, training upload | Not started |
+
+**Start the drawn phone** (three commands in `app/README.md`), open http://localhost:8765/phone, press "Add sample recordings". The helper starts with stored answers, which cost nothing. `--live --max-usd X` spends the owner's money: ask first. Spent on DeepSeek so far: 1.4371 USD in the trials + 0.1618 USD on 29 Dec, at peak list price.
+
+**Next steps**
+
+1. Owner's feedback on the look; change it.
+2. Owner's Android phone on USB with USB debugging: install (`app/README.md`), then the list "First things to check on a real phone" below.
+3. Helper online: choose a host (terms and cost), sign-in per NGO, rate limit, `meteorjson` licence point (`LICENCE-AUDIT.md`), then its address in `english()` in `app/www/js/engine.js`. Three parts at once is slow for long interviews (Hausa took 0.6-1.2 s per second of sound); look at more at once, or less model thinking.
+4. Background recording (foreground service) and writing the sound to storage while recording: today a crash, or a very long recording, can lose it.
+
+**Needs the owner:** consent wording signed off and its Hausa checked by a Hausa speaker before any real recording (it already says text goes to DeepSeek); one language at a time on that page, and agreement by button instead of a tick box; whether buttons should also be in Hausa; a Hausa-English reader for the English.
+
+**Tests:** page tests are local only, in `.local/browser-test/` (run in Chrome through DevTools; `load.js` first, then `stepA.js`, `round3.js`, `flows-bg.js`, `english.js` with the helper in sample mode, `a11y.js` after axe; `phone.js` needs `phone-init.js` as the page's first script; `live.js` costs money). Committed checks: `app/helper-server/server.py --self-test`, `evaluation/evaluate.py --self-test`.
+
+**Traps:** Gradle downloads itself again if `C:\Users\<user>\.gradle` is cleared (about 240 MB, slow line). `loggingBehavior: none` must stay, or the shell may print transcripts. A key must never go in `app/www/` or `app/android/`.
+
 ## Step A done — 29 December 2026: correction box (browser version)
 
 **Built** (`app/www/js/app.js`, `audio.js`, `css/style.css`): each part (at most 30 s) has its time, a play button for that part only, an editable box pre-filled with the model's text, the locked original, and a "Checked against the sound" tick. "X of Y parts checked" shows above the parts and in the list. Hausa keeps a separate optional English box; for English the corrected parts are the final copy, and final text saved earlier is shown read-only and stays in the `.txt`.
@@ -10,7 +38,7 @@
 
 **Not checked:** a real microphone, a real phone, a screen reader, a real failed or full disk (simulated), whether the Hausa is right. This run took about 0.7-1.6 s per second of sound, slower than on 22 Dec, with other work on the PC. In the 70 s English clip the model returned nothing for part 3 (0:36 to 0:52); the "very few words" warning shows there.
 
-**Next (owner, 29 Dec 2026):** polish the pages together with the owner, before steps B and C (connect to the phone, build the app file). **The main deliverable is the Android phone app (owner, 29 Dec 2026); the browser version is only for trying the pages.**
+**The main deliverable is the Android phone app (owner, 29 Dec 2026); the browser version is only for trying the pages.**
 
 **Overview for the owner:** `docs/architecture.html` (short page written for the NGO as a deliverable; no file names or project notes in it). Its Hausa figure is the 34.5% on 52 clips in the research note below. Update it when a part listed there changes state.
 
@@ -23,6 +51,34 @@
 - **Checked in Chrome:** `stepA.js`, `flows-bg.js` and the new `recording.js`, `long-enough.js`; `a11y.js` (axe 4.14.0) zero violations on list, new, recording, unfinished and transcript screens at 390 and 320 px; no sideways scrolling. Microphone simulated.
 - **Unexplained:** in the first run of `recording.js` one simulated recording stopped by itself after 3 s (it was saved). Cause unknown; not seen again in 11 later simulated recordings meant to run 7 s or more. Watch for it with a real microphone.
 - **Still true:** a crash, or closing the browser tab, during recording loses the recording.
+
+### Phone look and English page — 29 December 2026
+
+Owner decision (`DECISIONS.md` §18): DeepSeek is in the app given to the NGO; polish the look in a drawn phone in the browser first.
+
+- **Drawn phone:** http://localhost:8765/phone (`app/dev-server/preview/`), the real app in a frame, normal and small size, "Add sample recordings". Not part of the app package. `make_samples.py` builds the samples from public FLEURS clips (local only).
+- **New layout inside a recording:** slim top bar with Back and the name, two tabs (Hausa | English, or Transcript | Clean copy), player and next step at the bottom. The consent button is at the bottom too.
+- **English page:** made part by part, three at once, saved as each arrives; Continue does only what is missing or whose Hausa changed since. `[unclear: x]` is shown as a yellow word. Each part can be edited; the helper's text is kept unchanged beside it, with model id and prompt version. The old single English box is gone; text typed there earlier is still shown and downloaded.
+- **`app/helper-server/server.py`:** the only program that may hold the DeepSeek key. Runs the trial's LangGraph team (`evaluation/agent-spike/spike.py`), spending limit kept across restarts, no text logged. Default is **sample mode**: looks up answers DeepSeek really gave on 22 Dec, no key, no cost. `--live --max-usd X` calls DeepSeek. The dev server passes `/api/english` on to it.
+- **Two differences from the trial, tried only in the small live run below:** no opus-mt draft is given to the translator (it is not in the app any more), and a part can hold several sentences.
+- **Cost and time, worked out from the `fresh-new` run (26 rows each, `evaluation/agent-spike/results/fresh-new-per-row.csv`, `cost_usd` and `latency_row_s` over clip length):** Hausa about 1.70 USD and 1.8 s of waiting per second of speech; English about 0.55 USD and 0.8 s. Peak list prices, short read-aloud sentences, one part at a time. An interview may differ.
+- **Checked in Chrome:** new `english.js` (lost connection, limit reached, half-done then Continue, Hausa corrected in the other tab meanwhile, stale parts, editing, download text, sound, deletion while writing); `stepA.js`, `round3.js`, `flows-bg.js`, `recording.js`, `long-enough.js`, `phone.js`, `home.js` passed; `a11y.js` no axe violations at 390 and 320 px, no sideways scroll. Helper server `--self-test` with a stand-in for DeepSeek.
+- **Live run, 29 December 2026 (owner approved up to 0.50 USD; 0.1618 spent):** `evaluation/agent-spike/results/app-live-2026-12-29.json`. 17 parts, no errors, all through the app's helper. Three parts at once: 24 s wait for 34 s of English, 65 s for 102 s and 140 s for 118 s of Hausa. Reading by Claude, not a Hausa reader: the four English parts were right. From misheard Hausa, most parts were partly wrong; doubts were often marked, but one part of the long clip ran two sentences together into a wrong statement (an inquiry into diseases of the brain) with only one word marked and no checker warning. With the correct Hausa words, the dam sentence went from garbled to right, while the underwater one stayed poor. Small and not blind; it agrees with the 22 December runs.
+- **Not done:** English does not work in the phone app until the server has a host and sign-in; the phone says "English is not connected on the phone yet."
+
+### Phone app, steps B and C — 29 December 2026 (BUILT, never run on a phone)
+
+- **Speech:** `engine.js` calls `SherpaTranscribePlugin.kt` (`transcribe`, base64 int16 in, text and model id out). One recogniser kept loaded, one decode at a time. On first use the model is copied from the app package to `noBackupFilesDir/speech`, so it is held in memory once instead of twice; it therefore takes about 365 MB twice on storage.
+- **Saving:** `saveText` opens Android's own save screen; backing out says nothing.
+- **Screen:** stays on while recording or writing (`keepAwake`).
+- **Leaving the app while recording** (another app, a call that covers the screen) stops and saves, because Android gives a background app only silence. Background recording still needs a foreground service (Phase 3).
+- **Privacy:** backup and phone-to-phone copy off; Capacitor's own logging off (`loggingBehavior: none`), because it can print plugin results, which here are transcripts.
+- **Back button:** previous page; on the first page the app goes to the background.
+- **Look:** own icon and start screen; Capacitor's default pictures removed.
+- **Not packaged:** Whisper test model, sample clips, old translation model, ONNX Runtime 1.32 copies. Moved to `.local/apk-probes/` (gitignored). The P1-P3 probe code and `probe-translate.html` are removed; they are in git history (commit `92bacde` and before).
+- **Checked on the PC only:** new `phone.js` + `phone-init.js` play the phone's side in Chrome (sound handed over byte for byte, save / back out / failure, screen hold released, leaving saves, phone error words shown and Continue works); browser tests `stepA.js`, `flows-bg.js`, `round3.js`, `recording.js` passed again.
+- **First things to check on a real phone:** opens; microphone permission; first start of the model (time, memory); seconds of work per second of sound; saving; Back; status-bar colours; leaving while recording; closing and continuing.
+- **Open:** the app still has the internet permission, which the web view may need for its own local pages; test on a phone whether it can be dropped, which would let Android itself guarantee that nothing is sent. Long recordings are still held in memory. `appId` is still `ng.saurara.prototype`.
 
 ### Fewer words, fewer warnings — third round, 29 December 2026 (awaiting the owner's feedback)
 
@@ -49,9 +105,9 @@ Owner: "less writings and warnings", after looking at modern design. Replaces th
 
 **Not built:** helper team connection (no server; the app makes no DeepSeek call), contract 1.1, edit log for the final copy, speaker labels, training upload, native plugin wiring in `engine.js`. **Needs the owner:** sign-off on the consent wording (Hausa is a draft and unreviewed) before any real recording; look and feel of the screens; a try with a real microphone. **DeepSeek trial:** four runs done, see the sections below; the "not yet said go" text further down is superseded.
 
-## Handoff — start here next session (22 December 2026)
+## Older handoff (22 December 2026) — superseded by the one at the top
 
-**Owner decision (`DECISIONS.md` §17): ship a pilot app first, train later on the NGO's consented interviews.** No training now. Everything is committed and pushed; no paid run is open (DeepSeek trials so far: 1.4371 USD at peak list price). **Step A is done (29 Dec, section above); B and C are not started.**
+**Owner decision (`DECISIONS.md` §17): ship a pilot app first, train later on the NGO's consented interviews.** No training now. Everything is committed and pushed; no paid run is open (DeepSeek trials so far: 1.4371 USD at peak list price). **A, B and C are done (29 Dec, sections above).**
 
 **Order of work (owner, 22 Dec):** 1 build the pilot (steps A-C) -> 2 polish the interface together with the owner -> 3 build the second product (Saurara Insights) -> 4 package and release both. Stop and report after each.
 

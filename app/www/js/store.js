@@ -24,5 +24,10 @@ export const list = async () =>
 export const get = (id) => run('readonly', (i) => i.get(id));
 export const getAudio = (id) => run('readonly', (_, a) => a.get(id));
 export const save = (item) => run('readwrite', (i) => { i.put(item); });
+// Changes one recording as it stands now, so that two things working on it at once do not undo each other.
+export const update = (id, change) => run('readwrite', (i) => {
+  const r = i.get(id);
+  r.onsuccess = () => { if (r.result) { change(r.result); i.put(r.result); } };
+});
 export const create = (item, wav) => run('readwrite', (i, a) => { i.put(item); a.put(wav, item.id); });
 export const remove = (id) => run('readwrite', (i, a) => { i.delete(id); a.delete(id); });

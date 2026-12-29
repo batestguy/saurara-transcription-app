@@ -1,5 +1,7 @@
 # Translation pin (probe P3, drafted 20 Dec 2026 — sizes finalized after export)
 
+**History: removed from the app on 29 Dec 2026.** English is made by the DeepSeek helper (`DECISIONS.md` §18).
+
 ## Model
 - Source: `Helsinki-NLP/opus-mt-ha-en` @ `71a171f838d1d6b618a55a31f8ed5c33ecbc47bc` (Apache-2.0 per exact model card, see `.agent/T51-translation-route-note.md` and `LICENCE-AUDIT.md`).
 - No ready ONNX export found (checked 20 Dec 2026): `Xenova/opus-mt-ha-en` does not exist; HF model search for `opus-mt-ha-en` returns only the Helsinki PyTorch/TF originals and CTranslate2 conversions (no Android runner). Exporting locally instead (brief-sanctioned fallback).

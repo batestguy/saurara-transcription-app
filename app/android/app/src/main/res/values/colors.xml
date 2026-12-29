@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="indigo">#1F2A5C</color>
+    <color name="colorPrimary">@color/indigo</color>
+    <color name="colorPrimaryDark">@color/indigo</color>
+    <color name="colorAccent">@color/indigo</color>
+</resources>
