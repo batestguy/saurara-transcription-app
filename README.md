@@ -35,17 +35,7 @@
 
 ## How it works
 
-```mermaid
-flowchart LR
-  subgraph phone["On the phone"]
-    A["Sound"] --> B["Speech model<br/>Omnilingual CTC 300M"] --> C["Staff listen,<br/>correct and tick"]
-  end
-  subgraph server["Online helper (Cloudflare Worker)"]
-    D["Clean-up and<br/>mistake finder"] --> E["Translator"] --> F["Checker"]
-  end
-  C -- "corrected text only" --> D
-  F -- "English draft and warnings" --> C
-```
+![On the phone, sound goes to the speech model, which writes the first draft, and staff listen and correct it. Only text goes to the online helper: clean-up and mistake finder, then translator, then checker. An English draft with guesses marked comes back to the staff.](docs/media/how-it-works.svg)
 
 - **The sound never leaves the phone.** Only text is sent, to our helper and on to DeepSeek, and the consent words say so.
 - **No key in the app.** The helper holds the DeepSeek key. Each organisation gets an access code with its own spending limit, and one limit covers all codes together.

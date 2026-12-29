@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 420" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="17">
+  <title>How Saurara works</title>
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="#1f2a5c"/></marker></defs>
+  <rect width="960" height="420" rx="14" fill="#f6f5f1"/>
+  <rect x="24" y="24" width="912" height="154" rx="12" fill="#fff" stroke="#1f2a5c" stroke-width="2"/>
+  <rect x="24" y="242" width="912" height="154" rx="12" fill="#1f2a5c"/>
+  <g font-weight="700" font-size="19"><text x="46" y="56" fill="#1f2a5c">On the phone</text><text x="46" y="274" fill="#fff">Online helper</text></g>
+  <g fill="#e6e8f6"><rect x="46" y="74" width="250" height="82" rx="8"/><rect x="355" y="74" width="250" height="82" rx="8"/><rect x="664" y="74" width="250" height="82" rx="8"/></g>
+  <g fill="#3a4685"><rect x="46" y="292" width="250" height="82" rx="8"/><rect x="355" y="292" width="250" height="82" rx="8"/><rect x="664" y="292" width="250" height="82" rx="8"/></g>
+  <g text-anchor="middle" fill="#1a1c26">
+    <text x="171" y="110" font-weight="700">Sound</text><text x="171" y="135">recorded or uploaded</text>
+    <text x="480" y="110" font-weight="700">Speech model</text><text x="480" y="135">writes the first draft</text>
+    <text x="789" y="110" font-weight="700">Your staff</text><text x="789" y="135">listen, correct and tick</text>
+  </g>
+  <g text-anchor="middle" fill="#fff">
+    <text x="789" y="328" font-weight="700">Clean-up, mistake finder</text><text x="789" y="353">tidy, point out doubts</text>
+    <text x="480" y="328" font-weight="700">Translator</text><text x="480" y="353">writes the English</text>
+    <text x="171" y="328" font-weight="700">Checker</text><text x="171" y="353">compares it with the Hausa</text>
+  </g>
+  <g fill="none" stroke="#1f2a5c" stroke-width="2.5" marker-end="url(#a)"><path d="M298 115H351"/><path d="M607 115H660"/><path d="M850 158V240"/></g>
+  <path d="M171 242V210H740V160" fill="none" stroke="#1f2a5c" stroke-width="2.5" marker-end="url(#a)"/>
+  <g fill="none" stroke="#fff" stroke-width="2.5"><path d="M662 333H611"/><path d="M353 333H302"/></g><g fill="#fff"><path d="M607 333l11-6v12z"/><path d="M298 333l11-6v12z"/></g>
+  <g fill="#1a1c26"><text x="838" y="216" text-anchor="end" font-size="15">text only</text><text x="186" y="203" font-size="15">English draft, with guesses marked</text></g>
+</svg>
