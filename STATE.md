@@ -10,7 +10,32 @@
 
 **Not checked:** a real microphone, a real phone, a screen reader, a real failed or full disk (simulated), whether the Hausa is right. This run took about 0.7-1.6 s per second of sound, slower than on 22 Dec, with other work on the PC. In the 70 s English clip the model returned nothing for part 3 (0:36 to 0:52); the "very few words" warning shows there.
 
-**Next (owner, 29 Dec 2026):** polish the pages together with the owner, before steps B and C (connect to the phone, build the app file).
+**Next (owner, 29 Dec 2026):** polish the pages together with the owner, before steps B and C (connect to the phone, build the app file). **The main deliverable is the Android phone app (owner, 29 Dec 2026); the browser version is only for trying the pages.**
+
+**Overview for the owner:** `docs/architecture.html` (short page written for the NGO as a deliverable; no file names or project notes in it). Its Hausa figure is the 34.5% on 52 clips in the research note below. Update it when a part listed there changes state.
+
+### Page polish, first round — 29 December 2026 (awaiting the owner's feedback)
+
+- **Strip:** each recording is drawn as one band per part, as wide as the part is long (pale = not transcribed, mid = transcribed, dark = checked), always beside the same facts in words. Used in the list, while transcribing and on the transcript. Colours and font unchanged.
+- **Transcript:** a pinned bar with the count, the strip and "Next unchecked", which becomes "Go to download" when all parts are ticked. Shorter parts; Play sits beside the part title.
+- **Recording:** moving sound bars; a warning after 5 s of no sound at all (level under 0.001). **Leaving the page while recording now stops and saves the recording; before, it was thrown away.** A failure after leaving is shown.
+- **Other:** a link back to the list on every page; the list updates while something is transcribed; the new-recording steps are numbered 1 to 4, with a hint not to use a person's name. Consent wording unchanged.
+- **Checked in Chrome:** `stepA.js`, `flows-bg.js` and the new `recording.js`, `long-enough.js`; `a11y.js` (axe 4.14.0) zero violations on list, new, recording, unfinished and transcript screens at 390 and 320 px; no sideways scrolling. Microphone simulated.
+- **Unexplained:** in the first run of `recording.js` one simulated recording stopped by itself after 3 s (it was saved). Cause unknown; not seen again in 11 later simulated recordings meant to run 7 s or more. Watch for it with a real microphone.
+- **Still true:** a crash, or closing the browser tab, during recording loses the recording.
+
+### Fewer words, fewer warnings — third round, 29 December 2026 (awaiting the owner's feedback)
+
+Owner: "less writings and warnings", after looking at modern design. Replaces the wording and layout of the first two rounds; the strip, the silence check and save-on-leaving stay. Basis: NN/g (skipping app tutorials did not hurt; keep help visible but closed) and Google's Material 3 Expressive research (one large main action; removing text labels hurt usability).
+
+- **Home:** first visit is one drawing and two large buttons (Record, Upload) at the bottom; with recordings, white cards with name, strip, status and time.
+- **New recording:** `#/new` and `#/upload`. Choose the language, the consent text appears in that language only (the other is one tap away), then one button both confirms agreement and starts ("Everyone agreed, record" / "Everyone agreed, choose file"). The time of that tap is stored as the consent time. The consent wording itself is unchanged and marked "Draft wording". The separate tick box and the line "in this test version nothing is sent to DeepSeek" are gone. **The owner has not yet confirmed one language at a time or agreement by button.**
+- **Name:** no longer asked before recording; "Rename" on the recording's page.
+- **Transcript:** pinned bar with play, strip (press to jump), count and Next, which becomes Download when all is ticked. "Original" appears once a part differs from it. English copy folded, still labelled "Draft – check against the Hausa".
+- **Help page** (`#/help`) holds what left the other pages: how it works, expect mistakes (34.5% on 52 clips, research note below), kept only on this device, leaving stops and saves. Help is hidden while recording, so a tap cannot end it.
+- **Icons:** drawn for this app, no library.
+- **Checked in Chrome:** `stepA.js`, `flows-bg.js`, `recording.js`, `long-enough.js` (4 of 4), `home.js`, new `round3.js` (rename, play bar, Original, download, bottom buttons never cover the last or focused row), `a11y.js` zero violations on all pages at 390 and 320 px. Looked at 390 and 320 px, 1280 px and landscape. The test scripts were changed to match the new wording.
+- **Not tested:** real microphone, real phone, screen reader, long interview, real users.
 
 ## Current state — 22 December 2026: browser version first
 

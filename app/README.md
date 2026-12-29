@@ -8,6 +8,8 @@ From the repo root, then open <http://localhost:8765> in Chrome (phone view: F12
 & ".local\saurara-eval\venv\Scripts\python.exe" app/dev-server/server.py
 ```
 
+Short overview for the NGO: `../docs/architecture.html`.
+
 `www/` holds the screens the APK will also load. `dev-server/server.py` stands in for the phone's
 speech engine, using the pinned Omnilingual model under `.local/`. Recordings are kept in the
 browser's own storage; clearing site data deletes them. Each part of a transcript can be played,
