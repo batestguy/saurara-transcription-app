@@ -13,7 +13,7 @@
 | Part | State |
 |---|---|
 | Record or upload, first draft, correction, English, download | Built; tested in a browser |
-| Android app 1.0 | Built and signed. **Not yet tried on a real phone**, so there is no public download |
+| Android app 1.1 | Built and signed. **Not yet tried on a real phone**, so there is no public download |
 | Online English helper | Online, opened only with an access code; one live sentence tested |
 | Consent wording | Draft. The Hausa still needs a check by a Hausa speaker before any real interview |
 | Speaker labels, mixed Hausa and English, Saurara Insights (summaries of many interviews) | Not started |
@@ -37,7 +37,8 @@
 
 ![On the phone, sound goes to the speech model, which writes the first draft, and staff listen and correct it. Only text goes to the online helper: clean-up and mistake finder, then translator, then checker. An English draft with guesses marked comes back to the staff.](docs/media/how-it-works.svg)
 
-- **The sound never leaves the phone.** Only text is sent, to our helper and on to DeepSeek, and the consent words say so.
+- **The sound stays on the phone, unless people choose to share it.** For the English, only text is sent, to our helper and on to DeepSeek, and the consent words say so.
+- **Sharing for training is a separate choice.** After a second yes, staff can send checked parts, sound and corrected text, to a private store to teach Saurara. They leave out parts with names, and can delete what they sent.
 - **No key in the app.** The helper holds the DeepSeek key. Each organisation gets an access code with its own spending limit, and one limit covers all codes together.
 - **Nothing said is stored or logged by the helper.** Its database holds a scrambled form of each code, the name it was given to, a request count and money spent.
 - **No tracking** in the app.

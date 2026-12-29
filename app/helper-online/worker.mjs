@@ -6,8 +6,10 @@
 // POST /english  {"language": "ha"|"en", "text": one part of a transcript}
 //   -> {"text", "issues", "model", "prompts"}   or {"error": words fit for the user}
 // Both need "Authorization: Bearer <access code>". Codes are made with codes.mjs and kept only as hashes.
-// Nothing said by anyone is stored or logged: the database holds codes and money, never text.
+// POST /share/...  corrected parts given for training: see share.mjs
+// /english stores and logs nothing that anyone said. Only /share keeps sound and text, in a private store, after a second yes.
 import P from './prompts.json' with { type: 'json' };
+import { share } from './share.mjs';
 
 const MAX_CHARS = 3000;        // a part is at most 30 s of speech
 const HOLD_USD = 0.05;         // set aside before each part; the dearest of 130 trial parts cost 0.021
@@ -112,6 +114,7 @@ async function hold(env, id) {
 async function answer(request, env) {
   const id = await known(request, env), path = new URL(request.url).pathname;
   if (path === '/check') return new Response(null, { status: 204 });
+  if (path.startsWith('/share/')) return share(path, request, env, id, Refused);
   if (path !== '/english') throw new Refused(404, 'Not found.');
   const raw = await request.text();
   let part;
@@ -136,7 +139,7 @@ export default {
     try {
       if (request.method === 'OPTIONS') res = new Response(null, { status: 204 });
       else if (request.method !== 'POST') throw new Refused(405, 'Not allowed.');
-      else if (Number(request.headers.get('Content-Length') ?? 0) > MAX_CHARS * 6 + 200) throw new Refused(400, 'This part is too long.');
+      else if (Number(request.headers.get('Content-Length') ?? 0) > (new URL(request.url).pathname.startsWith('/share/') ? 1_000_000 : MAX_CHARS * 6 + 200)) throw new Refused(400, 'This part is too long.');
       else res = await answer(request, env);
     } catch (e) {
       const known = e instanceof Refused;

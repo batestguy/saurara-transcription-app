@@ -252,3 +252,13 @@ Amended 21 December 2026 (section 15): uploads go through the owner-run helper s
 **Unverified**
 
 - The free Hugging Face quota and the unresolved checks listed in section 10.
+
+## 20. Sharing corrected parts for training — 29 December 2026
+
+**Decision (owner):** build the upload of voice and corrected text into the app. This replaces the link to a separate service in section 13.
+
+**How:** only parts ticked as checked, chosen one by one, after a second yes that is separate from the consent to transcribe. Through the owner's server to a **private** Hugging Face dataset (100 GB free, checked 29 Dec 2026: https://huggingface.co/docs/hub/storage-limits). The sender can delete it; on 29 Dec a hidden old copy still opened minutes later with the account's key (`STATE.md`).
+
+**Account (owner, 29 Dec):** `batestguy/saurara-shared`. A key limited to this dataset is needed before real recordings.
+
+**Open:** whether to lock each share with its own key, so that deleting is for good whatever Hugging Face keeps (proposed, `STATE.md`); sign-off of the second question and a Hausa speaker's check of its wording; automatic name removal (section 15); who at JJMB may open the dataset; how long it is kept.

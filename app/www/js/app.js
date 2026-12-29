@@ -7,6 +7,7 @@ const live = document.getElementById('live');
 const bar = document.querySelector('.bar'), homeBar = [...bar.children];
 const LANG = { ha: 'Hausa', en: 'English' };
 const CONSENT_VERSION = 'draft-2026-12-22';   // wording awaits the owner's sign-off
+const SHARE_VERSION = 'share-draft-2026-12-29';   // the same
 const running = new Map();                    // recording id -> progress text
 let cleanup = () => {};                       // releases what the current screen holds
 let screen = 0;                               // guards against a slow screen drawing over a newer one
@@ -173,7 +174,7 @@ function help() {
     'Expect mistakes. In our test, about one Hausa word in three was wrong.',
     'The English can be wrong too. Fixing the Hausa first makes it better.',
     'Words in yellow are guesses.',
-    'The sound stays on this device. For the English, only the text is sent to DeepSeek.',
+    'The sound stays on this device unless you share it for training. For the English, only the text is sent to DeepSeek.',
     'Download the text to have a copy.',
     'On the phone, recording goes on with the screen off.',
     'If you leave the recording page, it stops and saves.',
@@ -194,7 +195,8 @@ function features() {
     ['model', 'Get a first draft', ['Hausa or English speech becomes written words.', 'Each piece is saved as it is written. If it stops, carry on from there.']],
     ['check', 'Make it right', ['Hear any part again while you read it.', 'Fix words by typing over them.', 'Tick what you have checked, and jump to what is left.', 'Look back at what Saurara first wrote, any time.']],
     ['edit', 'Read it in English', ['Hausa becomes English. English recordings are tidied up.', 'Guessed words are marked in yellow.', 'Be told when the Hausa changed after the English was written.', 'Change any sentence yourself.']],
-    ['download', 'Keep and share', ['Download one text file: the English, the words as spoken, the times, and what was checked.', 'Name your recordings.', 'Delete the sound and text for good.', 'The sound stays on your device.']],
+    ['download', 'Keep and share', ['Download one text file: the English, the words as spoken, the times, and what was checked.', 'Name your recordings.', 'Delete the sound and text for good.', 'The sound stays on your device, unless you choose to share it.']],
+    ['up', 'Help Saurara listen better', ['Give corrected parts for training, only if everyone says yes to a second question.', 'Leave out any part with a name.', 'Delete what you gave, for good, at any time.']],
   ].map(([picture, name, lines]) => el('section', { className: 'gives' }, el('h2', {}, icon(picture), name), el('ul', {}, ...lines.map((text) => el('li', {}, text))))),
   el('h2', {}, 'Not yet'), el('ul', { className: 'facts quiet' }, ...['Showing who is speaking.', 'Hausa and English mixed in one recording.',
     'Counts and summaries of many interviews.'].map((text) => el('li', {}, text))));
@@ -217,9 +219,9 @@ function inside() {
   const helper = (name, text) => el('li', {}, el('h3', {}, name), el('p', {}, text));
   const passes = (picture, text) => el('p', { className: `passes ${picture}` }, icon(picture), text);
   const state = (name, text, now) => el('li', { className: now ? 'now' : '' }, el('strong', {}, name), el('span', {}, text));
-  show('How it works', el('p', { className: 'lead' }, 'Speech becomes text on your phone. Only the text goes out, to be turned into English.'),
+  show('How it works', el('p', { className: 'lead' }, 'Speech becomes text on your phone. For the English, only the text goes out.'),
     el('section', { className: 'place' }, el('h2', {}, 'On your phone'), el('ul', {},
-      piece('mic', 'Sound', 'Recorded or uploaded. It never leaves the phone.'),
+      piece('mic', 'Sound', 'Recorded or uploaded. It stays on the phone, unless you share it for training.'),
       piece('model', 'Speech model', 'Writes the first draft in Hausa or English. No internet needed.'),
       piece('check', 'Your staff', 'Listen, fix and tick each part. The first draft is always kept.'))),
     el('div', { className: 'between' }, passes('down', 'Corrected text'), passes('up', 'English draft')),
@@ -228,7 +230,7 @@ function inside() {
         helper('Clean-up', 'Fixes spelling and spacing'), helper('Mistake finder', 'Points out doubtful words'),
         helper('Translator', 'Writes the English'), helper('Checker', 'Compares it with the Hausa'))),
     el('h2', {}, 'Why we built it this way'),
-    el('ul', { className: 'facts' }, ...['Only text is sent, and only after everyone agrees.', 'Recording and the first draft work without signal.',
+    el('ul', { className: 'facts' }, ...['For the English only text is sent, and only after everyone agrees.', 'Sound is sent only for training, after a second yes. It is kept in a private store.', 'Recording and the first draft work without signal.',
       'People decide. Guesses are marked in yellow, and staff have the last word.'].map((text) => el('li', {}, text))),
     el('h2', {}, 'Where we are now'),
     el('ul', { className: 'states' }, state('Working', 'Every page, tested on a computer', true), state('Next', 'First test on a real phone'),
@@ -263,11 +265,11 @@ function meter(stream) {
 
 // ---------- saving a new recording
 const named = (d) => `Recording ${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}, ${d.toLocaleTimeString('en-GB', { timeStyle: 'short' })}`;
-async function add(pcm, title, language, agreedAt, createdAt = new Date().toISOString()) {
+async function add(pcm, title, language, agreedAt, share, createdAt = new Date().toISOString()) {
   if (pcm.length < RATE / 2) throw new Error('too short');
   const item = {
     id: crypto.randomUUID(), title, language, createdAt,
-    seconds: pcm.length / RATE, consent: { given: true, at: agreedAt, wording: CONSENT_VERSION },
+    seconds: pcm.length / RATE, consent: { given: true, at: agreedAt, wording: CONSENT_VERSION, ...(share ? { share: { given: true, at: agreedAt, wording: SHARE_VERSION } } : {}) },
     pieces: split(pcm), turns: [], modelId: null, finalText: '',
   };
   await store.create(item, toWav(pcm));
@@ -277,9 +279,9 @@ async function add(pcm, title, language, agreedAt, createdAt = new Date().toISOS
 async function collect() {
   const got = await engine.recorder.take();
   if (!got) return null;
-  const { language, at } = got.note;
+  const { language, at, share } = got.note;
   let id;
-  try { id = await add(got.pcm, named(new Date(at)), language, at, at); } catch (e) {
+  try { id = await add(got.pcm, named(new Date(at)), language, at, share, at); } catch (e) {
     if (e.message === 'too short') await engine.recorder.forget();
     throw e;
   }
@@ -294,6 +296,19 @@ const CONSENT = {
   en: 'This conversation will be turned into text. The sound stays on this device. The text, not the sound, '
     + 'will be sent to DeepSeek’s servers to be corrected and translated. You can say no. Do you agree?',
 };
+// The second question, always apart from the first: a no here changes nothing else.
+const SHARE = {
+  ha: 'Tambaya ta biyu. Za mu iya ajiye sautin muryarku da rubutun da aka gyara, domin koya wa Saurara jin Hausa da kyau? '
+    + 'JJMB Data Science Hub za ta ajiye su a asirce, a na’urar da ke iya kasancewa a wajen Najeriya. Kuna iya cewa a’a, kuma kuna iya cewa a goge su daga baya.',
+  en: 'A second question. May we also keep the sound of your voices and the corrected text, to teach Saurara to listen better? '
+    + 'JJMB Data Science Hub will keep them private, on servers that may be outside Nigeria. You can say no, and you can ask us to delete them later.',
+};
+function second(language, change) {
+  const yes = el('input', { type: 'checkbox', on: { change } });
+  const words = el('p', { className: 'consent', lang: language }, SHARE[language]);
+  return { yes, words, body: [words, el('label', { className: 'choice yes' }, yes, 'Everyone said yes to this too')],
+    speak: (now) => { words.textContent = SHARE[now]; words.lang = now; yes.checked = false; } };
+}
 function fresh(uploading) {
   const error = el('p', { className: 'error', attrs: { role: 'alert' } });
   const langs = ['ha', 'en'].map((v) => el('input', { type: 'radio', name: 'lang', value: v, on: { change: update } }));
@@ -305,14 +320,17 @@ function fresh(uploading) {
     use(file.files[0], file.files[0].name.replace(/\.[^.]+$/, ''));
   } } });
   const choose = el('label', { className: 'button main', htmlFor: 'file' }, icon('upload'), 'Everyone agreed, choose file');
+  const more = second('ha');
   const ask = el('section', { hidden: true }, el('div', { className: 'row' }, el('h2', {}, 'Read this aloud'),
-    el('span', { className: 'chip' }, 'Draft wording')), words, el('div', { className: 'dock' }, ...(uploading ? [file, choose] : [record])));
+    el('span', { className: 'chip' }, 'Draft wording')), words,
+  engine.canShare ? el('details', {}, el('summary', {}, 'Share it for training? Ask this too'), ...more.body) : null, el('div', { className: 'dock' }, ...(uploading ? [file, choose] : [record])));
   let recorder, stream, timer, level, agreedAt, finish, closed = false;
 
   const language = () => langs.find((r) => r.checked)?.value;
   function update() {
     words.textContent = CONSENT[language()];
     words.lang = language();
+    more.speak(language());
     ask.hidden = false;
   }
 
@@ -354,7 +372,7 @@ function fresh(uploading) {
   async function startOnPhone() {
     try {
       await left;   // a recording from before is saved first
-      await engine.recorder.start({ language: language(), at: agreedAt });
+      await engine.recorder.start({ language: language(), at: agreedAt, share: more.yes.checked });
     } catch (e) {
       error.textContent = e.message;
       record.disabled = false;
@@ -381,7 +399,7 @@ function fresh(uploading) {
 
   function use(blob, name) {
     const lang = language();
-    return save(async () => add(await decodeTo16k(blob), name, lang, agreedAt));
+    return save(async () => add(await decodeTo16k(blob), name, lang, agreedAt, more.yes.checked));
   }
 
   async function save(make) {
@@ -465,14 +483,14 @@ async function translate({ id, language, turns }) {
 }
 
 // ---------- one recording
-async function recording(me, id, second) {
+async function recording(me, id, page) {
   const item = await store.get(id);
   if (me !== screen) return;
   if (!item) return show('Recording not found', el('a', { className: 'button', href: '#/' }, 'See all recordings'));
   if (!finished(item)) return unfinished(me, item);
   const wav = await store.getAudio(id);
   if (me !== screen) return;
-  (second ? copy : transcript)(me, item, wav);
+  (page === 'share' ? sharing : page ? copy : transcript)(me, item, wav);
 }
 
 // Two pages of the same recording, one tap apart. replace: Back then leads to the list, not through the tabs.
@@ -572,6 +590,7 @@ function transcript(me, item, wav) {
   const count = el('span', { className: 'count' });
   const next = el('button', { type: 'button', on: { click: go } });
   const download = el('button', { type: 'button', on: { click: take } }, icon('download'), 'Download text');
+  const give = el('a', { className: 'button', href: `#/r/${item.id}/share` }, icon('up'), item.share?.at ? 'Shared for training' : 'Help Saurara listen better');
   let at = -1;   // the part last worked on
   const left = () => item.turns.map((t, i) => (t.checkedAt ? -1 : i)).filter((i) => i >= 0);
   function recount() {
@@ -581,6 +600,7 @@ function transcript(me, item, wav) {
       : ready ? [icon('download'), 'Download', unseen(' text')] : [COPY[item.language].tabs[1], icon('forward')]));
     next.className = more ? '' : 'main';
     download.disabled = !hasText(item);
+    give.hidden = !engine.canShare || !(item.share || ticked(item));
     next.disabled = !more && download.disabled;
     sound.bands(strip(item));
   }
@@ -678,7 +698,8 @@ function transcript(me, item, wav) {
   show(item.title, form,
     el('p', { className: 'hint' }, item.turns.some((t) => t.text) ? 'First draft. Listen, fix, tick.' : 'No words were heard.'),
     ...item.turns.map(part), problem,
-    el('p', { className: 'quiet' }, `${LANG[item.language]}, ${length(item.seconds)}, ${when(item.createdAt)}`), download, remover(item),
+    el('p', { className: 'quiet' }, `${LANG[item.language]}, ${length(item.seconds)}, ${when(item.createdAt)}`), download,
+    give, remover(item),
     el('div', { className: 'follow' }, sound.all, el('div', { className: 'middle' }, sound.seek, el('div', { className: 'row' }, count, saved)), next, sound.whole));
   bar.append(rename, tabs(item, false));
 }
@@ -695,13 +716,8 @@ function marked(text) {
   return [...out, text.slice(from)];
 }
 
-function copy(me, item, wav) {
-  const label = COPY[item.language], { saved, problem, keep, take, close } = saver(item);
-  const sound = sounds(item, wav, () => view.querySelectorAll('.para'));
-  const line = el('p', { className: 'count' }), hint = el('p', { className: 'hint' });
-  const sheet = el('div', { className: 'sheet' });
-  const make = (text) => el('button', { type: 'button', className: 'main', on: { click: () => { problem.textContent = ''; if (engine.needsCode()) askCode(); else translate(item); } } }, text);
-  // The English costs money, so on a phone the server wants the code each NGO was given. Asked for once.
+// Things that use our server need the code each NGO was given. Asked for once.
+function doorFor(then) {
   const code = el('input', { type: 'text', id: 'code', maxLength: 20, autocomplete: 'off', autocapitalize: 'characters', spellcheck: false });
   const codeProblem = el('p', { className: 'error', attrs: { role: 'alert' } });
   const door = el('form', { className: 'naming', hidden: true, on: { submit: async (e) => {
@@ -711,10 +727,20 @@ function copy(me, item, wav) {
       if (!await engine.useCode(code.value.replace(/[^a-z0-9]/gi, ''))) { codeProblem.textContent = 'That code is not right.'; return code.focus(); }
     } catch (error) { codeProblem.textContent = error.message; return; }
     door.hidden = true;
-    translate(item);
+    then();
   } } }, el('label', { className: 'field', htmlFor: 'code' }, 'Access code, from JJMB Data Science Hub'),
   el('div', { className: 'row' }, code, el('button', { type: 'submit' }, 'Continue')), codeProblem);
   const askCode = () => { door.hidden = false; scrollTo(0, 0); code.focus(); };
+  return { door, askCode };
+}
+
+function copy(me, item, wav) {
+  const label = COPY[item.language], { saved, problem, keep, take, close } = saver(item);
+  const sound = sounds(item, wav, () => view.querySelectorAll('.para'));
+  const line = el('p', { className: 'count' }), hint = el('p', { className: 'hint' });
+  const sheet = el('div', { className: 'sheet' });
+  const make = (text) => el('button', { type: 'button', className: 'main', on: { click: () => { problem.textContent = ''; if (engine.needsCode()) askCode(); else translate(item); } } }, text);
+  const { door, askCode } = doorFor(() => translate(item));
   const dock = el('div', { className: 'follow' });
   let shown = [];   // what each paragraph was drawn from, so one being edited is left alone
 
@@ -785,6 +811,104 @@ function copy(me, item, wav) {
   bar.append(tabs(item, true));
 }
 
+// ---------- giving corrected parts for training: only ticked ones, only after a second yes, and never a part the user leaves out
+function sharing(me, item, wav) {
+  const parts = item.turns.map((t, i) => ({ t, i })).filter(({ t }) => t.checkedAt && words(t).trim());
+  const sound = sounds(item, wav, () => []), problem = el('p', { className: 'error', attrs: { role: 'alert' } });
+  const agreed = item.consent.share, ask = second(item.language, tell);
+  const line = el('p', { className: 'quiet' }), send = el('button', { type: 'button', className: 'main', on: { click: go } });
+  let after = go;   // what goes on once the code is right
+  const { door, askCode } = doorFor(() => after());
+  cleanup = () => sound.close();
+  if (item.share?.at) return sent();
+  const rows = parts.map(({ t, i }) => {
+    const which = `, part ${i + 1}`, note = el('p', { className: 'note' }), name = unseen('Play');
+    const pick = el('input', { type: 'checkbox', checked: true, on: { change: tell } });
+    return { t, i, pick, row: el('section', { className: 'part' }, el('div', { className: 'row' },
+      el('button', { type: 'button', className: 'play', on: { click: () => sound.play(t, name, note) } }, icon('play'), icon('stop'), name, unseen(which)),
+      el('span', { className: 'time' }, clock(t.start)), el('label', { className: 'check' }, pick, el('span', {}, 'Send', unseen(which)))),
+    el('p', { className: 'original', lang: item.language }, words(t)), note) };
+  });
+  const picked = () => rows.filter((r) => r.pick.checked);
+  let busy = false;
+  function tell() {
+    const n = picked().length;
+    send.disabled = busy || !n || !(agreed || ask.yes.checked);
+    if (!busy) send.replaceChildren(icon('up'), `Send ${n} ${n === 1 ? 'part' : 'parts'}`);
+  }
+  async function go() {
+    if (busy || !picked().length || !(agreed || ask.yes.checked)) return;
+    problem.textContent = '';
+    after = go;
+    if (engine.needsCode()) return askCode();
+    busy = true;
+    rows.forEach((r) => { r.pick.disabled = true; });
+    tell();
+    engine.keepAwake(true);
+    try {
+      const chosen = picked(), consent = agreed ?? { given: true, at: new Date().toISOString(), wording: SHARE_VERSION };
+      // The number is saved before anything leaves, so whatever arrives can always be found and deleted.
+      const id = item.share?.id ?? crypto.randomUUID();
+      if (!item.share) { item.share = { id }; await store.update(item.id, (now) => { now.share = { id }; }); }
+      const list = [];
+      for (const { t } of chosen) {
+        line.textContent = `Sending ${list.length + 1} of ${chosen.length}. Keep Saurara open.`;
+        say(line.textContent);
+        list.push({ sha: await engine.shareClip(id, clip(wav, t.start, t.end)), start: t.start, end: t.end, text: words(t), original: t.text });
+      }
+      await engine.shareDone({ share: id, language: item.language, model: item.modelId, consent, parts: list });
+      item.share = { id, at: new Date().toISOString(), parts: list.length, consent };
+      await store.update(item.id, (now) => { now.share = item.share; });
+      say('Sent. Thank you.');
+      if (me === screen) sent();
+    } catch (e) {
+      problem.textContent = e.message;
+      if (engine.needsCode()) askCode();
+    } finally {
+      engine.keepAwake(false);
+      busy = false;
+      line.textContent = '';
+      rows.forEach((r) => { r.pick.disabled = false; });
+      tell();
+    }
+  }
+  // Also offered when sending stopped half way, because some parts may have arrived.
+  function undo(name) {
+    const box = el('section', { className: 'remove' });
+    const wrong = el('p', { className: 'error', attrs: { role: 'alert' } });
+    const button = el('button', { type: 'button', className: 'danger', on: { click: remove } }, name);
+    async function remove() {
+      wrong.textContent = '';
+      after = remove;
+      if (engine.needsCode()) return askCode();
+      button.disabled = true;
+      try {
+        await engine.unshare(item.share.id);
+        await store.update(item.id, (now) => { delete now.share; });
+        say('Deleted from the shared store');
+        if (me === screen) route();
+      } catch (e) { wrong.textContent = e.message; button.disabled = false; if (engine.needsCode()) askCode(); }
+    }
+    box.append(wrong, button);
+    return box;
+  }
+  function sent() {
+    const { id, at, parts: n } = item.share;
+    show('Shared for training', door, el('p', { className: 'lead' }, 'Thank you. This helps Saurara listen better.'),
+      el('ul', { className: 'facts' }, el('li', {}, `${n} ${n === 1 ? 'part' : 'parts'} sent, ${when(at)}`), el('li', {}, `Number: ${id.slice(0, 8)}`),
+        el('li', {}, 'If anyone changes their mind, delete it here.')), undo('Delete what was sent'));
+    back();
+  }
+  function back() { const a = bar.querySelector('.back'); a.href = `#/r/${item.id}`; a.lastChild.textContent = 'Back to the text'; }
+  tell();
+  show('Help Saurara listen better', door,
+    agreed ? el('p', { className: 'hint' }, `Everyone said yes to sharing, ${when(agreed.at)}.`)
+      : el('section', {}, el('div', { className: 'row' }, el('h2', {}, 'Read this aloud'), el('span', { className: 'chip' }, 'Draft wording')), ...ask.body),
+    el('h2', {}, 'Leave out names'), el('p', { className: 'hint' }, 'Untick any part with a name, phone number or address.'),
+    ...rows.map((r) => r.row), problem, line, item.share ? undo('Delete what already arrived') : null, el('div', { className: 'dock' }, send));
+  back();
+}
+
 function unfinished(me, item, error) {
   const line = el('p', { className: 'state' });
   let bands = el('div');
@@ -823,7 +947,7 @@ function remover(item) {
   const box = el('section', { className: 'remove' });
   const ask = () => {
     const no = el('button', { type: 'button', on: { click: () => { idle(); box.querySelector('button').focus(); } } }, 'Keep it');
-    box.replaceChildren(el('p', {}, 'Delete the sound and text for good?'),
+    box.replaceChildren(el('p', {}, item.share ? 'Delete the sound and text from this phone? What you shared for training stays. To delete that too, do it first, under “Shared for training”.' : 'Delete the sound and text for good?'),
       el('button', { type: 'button', className: 'stop', on: { click: async () => {
         await store.remove(item.id); say('Deleted'); location.hash = '#/';
       } } }, 'Delete'), no);
@@ -862,8 +986,8 @@ async function saveTxt(item) {
 function route() {
   cleanup(); cleanup = () => {};
   const me = ++screen;
-  const [, id, second] = location.hash.match(/^#\/r\/([^/]+)(\/en)?$/) ?? [];
-  const page = id ? recording(me, id, !!second) : location.hash === '#/new' ? fresh() : location.hash === '#/upload' ? fresh(true)
+  const [, id, part] = location.hash.match(/^#\/r\/([^/]+?)(?:\/(en|share))?$/) ?? [];
+  const page = id ? recording(me, id, part) : location.hash === '#/new' ? fresh() : location.hash === '#/upload' ? fresh(true)
     : location.hash === '#/help' ? help() : location.hash === '#/inside' ? inside()
       : location.hash === '#/features' ? features() : location.hash === '#/about' ? about() : home(me);
   Promise.resolve(page).catch(() => {

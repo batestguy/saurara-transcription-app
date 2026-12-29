@@ -1,5 +1,6 @@
 // Plays the real app by itself for the demo film (record-demo.mjs films it). Everything on the phone is the app at work:
 // the speech model writes the draft, and the English is what DeepSeek answered on 22 Dec 2026, looked up by the helper in sample mode.
+// demo-phone.js plays the phone's part (microphone, access code), so this only runs when record-demo.mjs has put it in.
 // marks: times the film maker needs, for the sound and for shortening the waits.
 const $ = (q) => document.querySelector(q), wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const marks = window.marks = [], mark = (kind, more = {}) => marks.push({ kind, at: Date.now() / 1000, ...more });
@@ -9,9 +10,9 @@ async function until(test, limit = 240000) {
   for (const end = Date.now() + limit; Date.now() < end; await wait(60)) { const got = test(); if (got) return got; }
   throw new Error(`Waited too long for ${test}`);
 }
-async function tell(big, small = '') {
+async function tell(big, small = '', step = 0) {
   $('.words').classList.add('off'); await wait(300);
-  $('.big').textContent = big; $('.small').textContent = small;
+  $('.step').textContent = step ? `Step ${step} of 8` : ''; $('.big').textContent = big; $('.small').textContent = small;
   $('.words').classList.remove('off'); await wait(300);
 }
 let scale = 1.12, dy = 0;
@@ -49,61 +50,59 @@ const RIGHT = ['Bayan gina madatsan ruwan a 1963, ambaliyar ruwa da ke zuwa akai
   'Babu wani ma\'anar duniya wanda kayan masana\'antu sune kayan tarihi. Wasu hukumomin haraji sun ayyana kayan da suka girmi shekaru 100 a matsayin kayan tarihi.'];
 
 async function play() {
-  const card = $('.card'), store = await import('/js/store.js');
+  const card = $('.card'), paper = $('.paper'), store = await import('/js/store.js');
   const say = (h, p, c = '') => { card.querySelector('h1').textContent = h; card.querySelector('p').textContent = p; card.querySelector('.credit').textContent = c; };
-  say('Saurara', 'Hausa conversations, turned into English text you can use.');
-  await until(() => doc()?.querySelector('.dock')); doc().documentElement.style.scrollbarWidth = 'none';
+  say('Saurara', 'From a Hausa conversation to an English text file, in eight steps.');
+  await until(() => doc()?.querySelector('.dock')); if (!app.contentWindow.film) throw new Error('demo-phone.js is missing: run record-demo.mjs');
+  doc().documentElement.style.scrollbarWidth = 'none';
   setInterval(() => { const p = doc().body; $('.gesture').className = `gesture${p.className === 'dark' ? ' dark' : p.querySelector('.follow') ? ' white' : ''}`; }, 100);
   await wait(300); mark('start'); await wait(3800);
-  await tell('Record a conversation, or upload one'); card.classList.add('off'); await wait(1500);
 
-  await tap(find('.dock a', 'Upload')); await until(() => find('.choice', 'Hausa'));
-  await tell('Everyone agrees first', 'Staff read the words aloud, in Hausa or English.');
-  await tap(find('.choice', 'Hausa')); await wait(3200);
-  const input = find('#file'), files = new app.contentWindow.DataTransfer();
-  files.items.add(new app.contentWindow.File([await (await fetch('/samples/demo-ha.wav')).blob()], 'Water and history.wav', { type: 'audio/wav' }));
-  await tap(find('label', 'choose file'), () => { input.files = files.files; input.dispatchEvent(new Event('change')); });
+  await tell('Open Saurara and tap Record', 'Already have a recording? Tap Upload instead.', 1); card.classList.add('off'); await wait(3200);
+  await tap(find('.dock a', 'Record')); await until(() => find('.choice', 'Hausa'));
+  await tell('Ask permission', 'Choose the language, then read the words aloud. Start only when everyone agrees.', 2);
+  await tap(find('.choice', 'Hausa')); await wait(5200);
+
+  await tell('Record the conversation', 'The bars move when the phone hears you. You can turn the screen off.', 3); await wait(900);
+  await tap(find('button', 'Everyone agreed, record')); await until(() => find('.round')); mark('sound', { from: 0 }); await wait(7500);
+  mark('quiet'); mark('fast'); await until(() => find('.clock').textContent === '0:52'); mark('slow', { into: 2.5 });
+  await tell('Tap Stop when you finish', 'The recording is saved on the phone.', 3); await wait(700); await tap(find('.round'));
   await until(() => /^#\/r\//.test(app.contentWindow.location.hash)); const id = app.contentWindow.location.hash.slice(4);
-  await tell('Saurara writes the first draft', 'The speech model runs on the device. No internet needed.'); await wait(1500);
-  mark('fast'); await until(() => find('.part')); mark('slow', { into: 3 });
-  await wait(700);
+  await tell('Wait for the Hausa draft', 'The phone writes down what it heard. No internet needed. The wait is shortened here.', 4); await wait(1800);
+  mark('fast'); await until(() => find('.part')); mark('slow', { into: 3 }); await wait(900);
 
   const parts = () => [...doc().querySelectorAll('.part')], turns = (await store.get(id)).turns;
   window.drafts = turns.map((t) => t.text);
-  await tell('Staff listen and correct', 'First drafts have mistakes. In our test, about one Hausa word in three was wrong.');
-  await look(1.5, 230); await wait(1800);
-  { const b = parts()[0].querySelector('.play'); await tap(b, () => { b.click(); mark('sound', { from: turns[0].start }); }); } await wait(4200);
-  await correct(parts()[0].querySelector('textarea'), RIGHT[0], 85); await wait(1200);
-  mark('quiet'); await tap(parts()[0].querySelector('.check input')); await wait(1200);
-  await tell('Tick each part when it is right', 'The first draft is always kept.');
-  { const b = parts()[1].querySelector('.play'); await tap(b, () => { b.click(); mark('sound', { from: turns[1].start }); }); } await wait(1200);
-  await correct(parts()[1].querySelector('textarea'), RIGHT[1], 45); await wait(500);
-  mark('quiet'); await tap(parts()[1].querySelector('.check input')); await wait(700); await look();
+  await tell('Listen and correct', 'This is your main job. In our test, about one Hausa word in three was wrong.', 5);
+  await look(1.5, 230); await wait(2200);
+  { const b = parts()[0].querySelector('.play'); await tap(b, () => { b.click(); mark('sound', { from: turns[0].start }); }); } await wait(3200);
+  await correct(parts()[0].querySelector('textarea'), RIGHT[0], 75); await wait(900);
+  mark('quiet'); await tell('Tick Checked when a part is right', 'The first draft is always kept.', 5); await tap(parts()[0].querySelector('.check input')); await wait(1500);
+  { const b = parts()[1].querySelector('.play'); await tap(b, () => { b.click(); mark('sound', { from: turns[1].start }); }); } await wait(900);
+  await correct(parts()[1].querySelector('textarea'), RIGHT[1], 40); await wait(500);
+  mark('quiet'); await tap(parts()[1].querySelector('.check input')); await wait(900); await look();
 
   await tap(await until(() => find('.follow button', 'English'))); await until(() => find('.follow .main', 'Make English copy'));
-  await tell('Then it writes the English', 'Only the text is sent out. The sound stays on the device.');
-  await tap(find('.follow .main')); await until(() => find('.read')); await until(() => find('.count', 'Ready')); await wait(600);
-  await look(1.5, 230); await wait(1500);
-  await tell('Guesses are marked in yellow', 'Staff read the English, and change it if they need to.'); await wait(5200); await look();
-  await tell('Download the text', 'One file holds the Hausa, the English, and what was checked.');
-  await tap(find('.follow button', 'Download')); await wait(2600);
+  await tell('Make the English', 'This needs internet. Only the text is sent. The sound stays on the phone.', 6); await wait(2600);
+  await tap(find('.follow .main')); const code = await until(() => { const c = find('#code'); return c?.offsetParent && c; });
+  await tell('The first time, enter your access code', 'We give one to each organisation. This one is made up.', 6); await look(1.5, 230);
+  for (const c of 'DEMO-CODE-2026') { code.value += c; await wait(110); } await wait(900);
+  await tap(find('.naming:not([hidden]) button', 'Continue')); await until(() => find('.read')); await until(() => find('.count', 'Ready'));
 
-  await tell('Everything you get', 'All of it is listed inside the app, in plain words.'); await tap(find('.back')); await until(() => find('.help')); await tap(find('.help'));
-  await tap(await until(() => find('.tabs a', 'Features'))); await until(() => find('.gives'));
-  await look(1.35, 140); await wait(3200);
-  for (const [n, big, small] of [[1, 'A first draft you can fix', 'Hear any part again, type over mistakes, tick what is right.'], [3, 'English you can check', 'Hausa becomes English, with guesses marked.'], [4, 'One file to keep and share', 'Name it, download it, or delete it for good.']]) {
-    await Promise.all([glide(doc().querySelectorAll('.gives')[n]), tell(big, small)]); await wait(3400); }
-  await Promise.all([look(1.35, -140), glide(doc().querySelector('.gives + h2'), 170), tell('And what it cannot do yet', 'We say this in the app too.')]); await wait(3400);
-  await look(1.35, 140); await tell('What is inside'); await tap(await until(() => find('.tabs a', 'Inside'))); await until(() => find('.place'));
-  await look(1.5, 230); await tell('The phone does the listening', 'It records, writes the first draft and keeps the sound.'); await wait(4200);
-  await Promise.all([glide(find('.between'), 300), tell('Only the text goes out', 'And only after everyone agrees.')]); await wait(3400);
-  await Promise.all([glide(find('.away'), 130), tell('Four AI helpers make the English', 'One cleans up, one looks for mistakes, one translates, one checks.')]); await wait(5000);
-  await Promise.all([look(1.5, -230), glide(find('.states'), 170), tell('Where we are now', 'The phone app is built and the English helper is online. The first test on a real phone is next.')]); await wait(4600);
-  await look(); await tap(find('.tabs a', 'About')); await until(() => find('.maker')); await tell('Saurara means “listen”', 'Made by JJMB Data Science Hub, Bauchi, Nigeria.'); await wait(1400); await glide(find('.maker')); await wait(3000);
+  await tell('Read the English', 'Yellow words are guesses, so check those first. Tap any sentence to change it.', 7); await wait(6200); await look();
+  await tell('Download', 'Tap Download and choose where to save it.', 8); await wait(900);
+  await tap(find('.follow button', 'Download')); const file = await until(() => app.contentWindow.film.file); await wait(600);
+  paper.querySelector('.name').textContent = file.name; paper.querySelector('pre').textContent = file.text.replace(/^\ufeff/, '').replaceAll('\r\n', '\n');
+  paper.hidden = false; hold.style.opacity = 0; await tell('This is what you get', 'One text file (.txt) with the English, the Hausa, the times, and what was checked. It opens on any phone or computer.', 8); await wait(9500);
+
+  paper.hidden = true; hold.style.opacity = 1; app.contentWindow.location.hash = '#/inside'; await until(() => find('.place')); app.contentWindow.scrollTo(0, 0);
+  await tell('The sound stays on the phone', 'Only the text goes out, and only after everyone agrees.'); await look(1.5, 230); await wait(4200);
+  app.contentWindow.location.hash = '#/features'; await until(() => find('.gives + h2')); app.contentWindow.scrollTo(0, 0);
+  await Promise.all([look(1.5, -230), glide(find('.gives + h2'), 170), tell('What it cannot do yet', 'The app says this too.')]); await wait(4000);
   card.querySelector('.ear').style.display = 'none'; card.querySelector('img').hidden = false;
   say('Saurara', 'From Hausa conversation to English text, checked by your own people.',
-    'Test version, filmed on a computer on 29 December 2026. Waiting time is shortened. The English was made earlier by DeepSeek and is replayed here. Sound: two FLEURS clips of people reading aloud, by Google, CC BY 4.0.');
-  card.classList.remove('off'); await wait(6500); mark('end');
+    'Filmed on a computer with a drawn phone, 29 December 2026. The first test on a real phone is next. Waiting times are shortened. The recording plays two FLEURS clips of people reading aloud, by Google, CC BY 4.0. The English was made earlier by DeepSeek and is replayed here.');
+  card.classList.remove('off'); await wait(8000); mark('end');
   await store.remove(id);
 }
 play().catch((e) => { window.failed = String(e.stack || e); });

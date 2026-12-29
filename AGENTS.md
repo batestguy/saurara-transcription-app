@@ -17,7 +17,7 @@ Current stage (29 Dec 2026, details in the handoff at the top of `STATE.md`): Ph
 prototype** is being built under `app/`, **as a mobile HTML version tried in a browser first; the
 Android emulator is no longer used** and the APK after it (`DECISIONS.md` §16; it now builds but has not run on a phone). Emulator steps in
 the older `.agent/` plans are superseded. **Pilot first, training later** (§17), with DeepSeek English in the app
-(§18): polish, real phone, helper online, then Insights, then release. `insights/` does not exist yet. Do not invent other
+(§18): polish, real phone, helper online (done), then Insights, then release. Sharing corrected parts for training is built (§20); **no real recordings until deleting is settled**. `insights/` does not exist yet. Do not invent other
 build/test commands — create the scaffolding when a phase needs it.
 
 ## Read first

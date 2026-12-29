@@ -52,6 +52,7 @@ const CODE = 'saurara-code';
 const offline = () => new Error('No connection. Try again when you have internet.');
 const online = (path, code, body) => fetch(HELPER + path, { method: 'POST', body, headers: { Authorization: `Bearer ${code}` } })
   .catch(() => { throw offline(); });
+const forgetCode = () => localStorage.removeItem(CODE);   // switched off or changed: the page asks for it again
 
 export const needsCode = () => native && !localStorage.getItem(CODE);
 // Asks the server whether the code is good, and keeps it on this phone if so.
@@ -67,11 +68,23 @@ export async function english(language, text) {
   const part = JSON.stringify({ language, text });
   const res = await (native ? online('/english', localStorage.getItem(CODE), part)
     : fetch('/api/english', { method: 'POST', headers: { 'X-Saurara': '1' }, body: part }).catch(() => { throw offline(); }));
-  if (native && res.status === 401) localStorage.removeItem(CODE);   // switched off or changed: the page asks for it again
+  if (native && res.status === 401) forgetCode();
   const body = await res.json().catch(() => { throw new Error('The English helper did not answer. Try again.'); });
   if (!res.ok) throw new Error(body.error);
   return body;
 }
+
+// Corrected parts given for training, through the same server to a private store. Only on a phone, and only when the user sends them.
+export const canShare = native;
+async function sharing(path, body) {
+  const res = await online(path, localStorage.getItem(CODE), body);
+  if (res.status === 401) forgetCode();
+  if (res.ok) return res.status === 204 ? null : res.json();
+  throw new Error((await res.json().catch(() => null))?.error ?? 'It could not be sent. Try again.');
+}
+export const shareClip = async (share, wav) => (await sharing(`/share/clip?share=${share}`, wav)).sha;
+export const shareDone = (all) => sharing('/share/done', JSON.stringify(all));
+export const unshare = (share) => sharing('/share/remove', JSON.stringify({ share }));
 
 // False when the user backs out of the phone's save screen. A browser does not say.
 export async function saveText(name, text) {

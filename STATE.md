@@ -1,32 +1,69 @@
 # STATE.md — the repo's single state note, updated 29 December 2026. Read this first; `Saurara.txt` is the spec, `DECISIONS.md` the decisions.
 
-## Handoff — start here next session (29 December 2026)
+## Handoff — start here next session (29 December 2026, 19:00)
 
-**The deliverable is an Android phone app for an NGO.** Order (owner): polish the look in the browser's drawn phone → try it on the owner's phone → put the English helper online → Saurara Insights → release both. Training comes later, on the NGO's consented interviews. Stop and report after each step.
+**The deliverable is an Android phone app for an NGO.** It records or takes in Hausa (or English) speech, writes a first draft on the phone, staff correct it, DeepSeek makes an English draft through our online helper, and the result is one `.txt` file. New on 29 Dec: corrected parts can be shared for training. After this: Saurara Insights, then release both. One step at a time; report after each.
+
+**Stopped at a question to the owner, not answered yet:** may the lock (step 1 below) be added to the online helper and tested with the same public clip? The owner answered "document this, we will continue later". **Do not build or deploy the lock before a yes.**
 
 **Where it stands**
 
 | Piece | State |
 |---|---|
-| Pages (record, upload, correct, English, download) | Work in the browser. New look awaits the owner's feedback |
-| Phone app file | Version 1.0, release-signed, `ng.saurara.app`. Records with the screen off, asks for an access code for English. Final build of 29 Dec has the helper's address: `.local/deliverable/Saurara 1.0.apk` (406 MB). **Never run on a phone** |
-| English helper (DeepSeek) | On this PC: works, with a spending limit. Online version (`app/helper-online/`): **online since 29 Dec** at `saurara-helper.lafiya-pwa.workers.dev`, the owner's Cloudflare account; at most 5 USD in all (owner agreed) |
-| Saurara Insights, contract 1.1, edit log, speaker labels, training upload | Not started |
+| Phone app file | **1.1** (version code 2), `ng.saurara.app`, same signature as 1.0, sharing inside: `.local/deliverable/Saurara 1.1.apk` (406 MB). **Never run on a phone** |
+| English helper (DeepSeek) | Online at `saurara-helper.lafiya-pwa.workers.dev`, owner's Cloudflare account, at most 5 USD in all; 0.0037 USD used |
+| Sharing for training | Online, for holders of an access code (only the owner has one). Works, but **no real recordings yet**: a hidden old copy outlives deleting |
+| Demo film | New eight-step film (123.5 s) in `.local/deliverable/Saurara demo.mp4`; sample pictures looked at, not watched right through. The public one is still the older 139 s film |
+| Git | Work up to this handoff committed and pushed to `main`, 29 Dec. No app file, film, sound or key in it |
+| Insights, contract 1.1, edit log, speaker labels | Not started |
 
-**Start the drawn phone** (three commands in `app/README.md`), open http://localhost:8765/phone, press "Add sample recordings". The helper starts with stored answers, which cost nothing. `--live --max-usd X` spends the owner's money: ask first. Spent on DeepSeek so far: 1.4371 USD in the trials + 0.1655 USD on 29 Dec (0.0037 of it the one live test of the online helper), at peak list price.
+**Next steps, in this order**
 
-**Next steps**
+1. **The lock (proposed, waits for the owner's yes).** Each share gets its own random key, kept only in our database (D1); the Worker encrypts the sound and `parts.json` (AES-GCM, built into Workers) before they go to Hugging Face; removing a share also destroys its key, so any copy left there cannot be opened. It also protects the voices if the Hugging Face key leaks. Server only: `share.mjs`, `schema.sql`, `test-share.mjs`; the app stays 1.1, because it only passes back the `sha` it is given. To settle:
+   - the same clip sent twice must give the same bytes (for example, take the nonce from the clip's own fingerprint), or retries leave extra files;
+   - a small tool for the owner that unlocks shares for training;
+   - D1 keeps past states for some days ("Time Travel"), so a destroyed key is only truly gone after that: look up how long, and say so in the app;
+   - if the database is lost, all shared parts are lost with it.
+2. **A Hugging Face key limited to `batestguy/saurara-shared`** before any real recording, then `wrangler secret put HF_TOKEN` and `live-share.py` again. How: `.local/handoff-private.md`.
+3. **First test on the owner's phone** (USB debugging, `app/README.md`), then "First things to check on a real phone" below, English over the internet, and sharing. This does not wait for 1 and 2 if no real interview is shared.
+4. **Film again** after the phone test: the new film was made before sharing, and one screen in it still says the sound "never leaves the phone". Then ask before replacing the public copy (`batestguy/batestguy`), poster and stills.
+5. Ask before pushing new work, and search it for keys, codes, sound and email first.
+6. A PC version (`.exe`): the owner asked if it is a good idea. Answer given: yes, but after the phone test, and ask the NGO first.
+7. Later: more parts at once for long interviews (Hausa took 0.6-1.2 s per second of sound); very long recordings (held in memory when saved, about 115 MB an hour, not tried); raising `TOTAL_MAX_USD`.
 
-1. Owner's feedback on the look; change it.
-2. Owner's Android phone on USB with USB debugging: install (`app/README.md`), then the list "First things to check on a real phone" below.
-3. Helper online: done. Access codes are in `.local/keys/access-codes.txt` (local only); make one per NGO (`app/README.md`). Raise `TOTAL_MAX_USD` and deploy again when 5 USD is not enough. Three parts at once is slow for long interviews (Hausa took 0.6-1.2 s per second of sound); look at more at once, or less model thinking.
-4. Very long recordings: sound is now written to storage while recording, but is still held in memory when saved and transcribed (about 115 MB an hour). Not tried beyond short clips.
+**Needs the owner or other people**
 
-**Needs the owner:** consent wording signed off and its Hausa checked by a Hausa speaker before any real recording (it already says text goes to DeepSeek); one language at a time on that page, and agreement by button instead of a tick box; whether buttons should also be in Hausa; a Hausa-English reader for the English.
+- A Hausa speaker to check **both** questions: the first (text goes to DeepSeek) and the second (sharing for training, `share-draft-2026-12-29`). Both are marked as drafts in the app. The second says people can have it deleted later, so step 1 matters to that promise.
+- Who at JJMB may open the shared recordings, and how long they are kept.
+- A copy of `.local/keys/` somewhere safe: without the signing key, installed apps can never be updated.
+- A Hausa-English reader for the English; whether buttons should also be in Hausa.
 
-**Tests:** page tests are local only, in `.local/browser-test/` (run in Chrome through DevTools; `load.js` first, then `stepA.js`, `round3.js`, `flows-bg.js`, `english.js` with the helper in sample mode, `a11y.js` after axe; `phone.js` needs `phone-init.js` as the page's first script; `live.js` costs money). Committed checks: `app/helper-server/server.py --self-test`, `evaluation/evaluate.py --self-test`.
+**Money:** DeepSeek so far 1.4371 USD in trials + 0.1655 USD on 29 Dec. Live calls need the owner's approval each time. The sharing tests cost nothing.
 
-**Traps:** Gradle downloads itself again if `C:\Users\<user>\.gradle` is cleared (about 240 MB, slow line). `loggingBehavior: none` must stay, or the shell may print transcripts. A key must never go in `app/www/` or `app/android/`.
+**Accounts:** Cloudflare: Wrangler in `.local/wrangler/` is signed in with limited access. Hugging Face: the recordings go to `batestguy`. **Details not for a public repo are in `.local/handoff-private.md`; read it too.**
+
+**Run it:** three commands in `app/README.md`, then http://localhost:8765/phone and "Add sample recordings". No program of ours was left running.
+
+**Tests** (page tests are local only, `.local/browser-test/`, from the repo root)
+
+| Command | What it shows | Needs |
+|---|---|---|
+| `node app/helper-online/test-share.mjs` | sharing on the server: codes, limits, failures, deleting | `wrangler dev` with the options in `app/README.md`; `TEST_CODES` from `.local/wrangler/test-codes.json` |
+| `node .local/browser-test/run-share.mjs` | sharing pages, as a user goes through them; axe; pictures in `pics/` | dev server, `wrangler dev`, `test-share.mjs stand` |
+| `node .local/browser-test/run.mjs` | the phone's side: recording, English, being cut off | dev server, `wrangler dev`, `test.mjs stand` |
+| `node .local/browser-test/runb-long.mjs 9343 load.js recording.js stepA.js round3.js english.js seed-a11y.js a11y.js` | older pages; about 3 minutes, `load.js` alone 2 | dev server, Python helper in sample mode, long clips copied to `.local/samples/`. Keep this order: `round3.js` fails without `load.js` first |
+| `node app/helper-online/test.mjs team`, `doors` | the English helper | `doors`: `wrangler dev`, `TEST_CODES` |
+| `python -u .local/browser-test/live-share.py` | the real store: send one public clip, read back, delete, look for leftovers; about 200 s on this line | internet; run it in the background |
+| `python -u .local/browser-test/live-old.py <hash>` | whether a deleted clip still opens | internet |
+
+All passed on 29 Dec, except the leftover copy (below). `python` is `.local/saurara-eval/venv/Scripts/python.exe`.
+
+**Traps**
+
+- The internet line is slow and drops: `wrangler d1 execute --remote` and name look-ups failed once each and worked on retry. After a cut-off live test, look in the store before starting another: the first one had left its clip there.
+- A new local test database needs `schema.sql` **and** `.local/wrangler/test.sql`; the database's number changed when it went online.
+- Never print keys or access codes; never put one in `app/www/` or `app/android/`. `loggingBehavior: none` must stay, or the shell may print transcripts.
+- Gradle downloads itself again if `C:\Users\<user>\.gradle` is cleared (about 240 MB).
 
 ## Complete phone app — 29 December 2026 (owner: "build everything including the Hausa to English before giving me")
 
@@ -41,13 +78,27 @@
 - **Not checked:** a real phone, so neither the recorder nor the speech engine has run on Android as built now; English from the phone app itself over the internet; a phone call during recording.
 - **Removed:** old debug builds and `.local/apk-probes/`. `.local/T57/` (old on-phone translator) is kept, because the English baseline in `evaluation/agent-spike/` uses it.
 
+## Sharing for training — 29 December 2026 (owner: "build the feature of uploading voice and transcripts after correction")
+
+- **In the app** (phone only): a second question, apart from the first, that can be asked before recording or later; "Help Saurara listen better" appears once a part is ticked; only ticked parts can be sent, each can be left out (names), and only after a yes; "Delete what was sent". The share's number is saved before anything leaves.
+- **On the server** (`app/helper-online/share.mjs`): `/share/clip`, `/share/done`, `/share/remove`, same access codes. Sound (each part a WAV of at most 30 s) and `parts.json` (corrected text, the model's text, times, model, consent) go to a private Hugging Face dataset, `data/<code hash>/<share>/`. The database holds only fingerprints and sizes. Closed until `HF_DATASET` and the secret `HF_TOKEN` are set; at most `SHARE_MAX_GB` (80 of the free 100).
+- **How deleting works:** everything is an LFS object, including the text, because only those can be removed from the dataset's history (`lfs-files/batch`, `rewriteHistory`). The dataset's `.gitattributes` must have `*.json filter=lfs diff=lfs merge=lfs -text`.
+- **Names:** left out by staff, part by part. No automatic name removal (planned in `DECISIONS.md` §15), and a voice itself can identify a person: keep the dataset private.
+- **Checked, on this PC only:** `test-share.mjs` against `wrangler dev` and a stand-in for Hugging Face; `.local/browser-test/run-share.mjs` (second yes, code, no internet, stopped half way and continued, deleting; sound sent is that part byte for byte; axe no violations).
+- **Checked, online (29 Dec, one public FLEURS clip, sent twice):** sound and text arrive byte for byte; without the key 401; after `/share/remove` the files, the large-file list, `main`'s history and our database hold nothing of it.
+- **Problem found:** after removal, the replaced commit still served sound and text to a holder of the account's key at 18:59 and 19:01, minutes after deleting. Direct download links made before deleting also kept working; those run out after about an hour. It needs the full commit hash, which nothing lists. No Hugging Face page found that says when it goes (two searches; one forum answer says clean-up happens "from time to time"). Check again: `.local/browser-test/live-old.py <hash>`. Until it is gone, or each share is locked with its own key that we destroy, "for good" in the app is not proven.
+- **Key in use:** to be replaced by one limited to this dataset before real use (`.local/handoff-private.md`).
+- **App file 1.1, checked:** package, version, same signing certificate as 1.0, pages identical to `app/www/`; storage key and access code searched for in the files under 30 MB and not found.
+- **Wording updated** to say that sound stays on the phone unless shared: Help, Features, Inside, `README.md`, `docs/architecture.html`. The picture `docs/media/how-it-works.svg` does not show sharing.
+- **Not checked:** a real phone.
+
 ## Selling stage — 29 December 2026 (awaiting the owner's look)
 
 Owner: the pitch is a demo video, and pages in the app that say plainly what it is, how it is built and who made it.
 
 - **New pages** (`app/www/js/app.js`), four tabs under Help: Steps, Features (`#/features`, what the app does today and what it does not do yet), Inside (`#/inside`, the architecture: phone, our server, four helpers, what passes between them, where we are now), About (`#/about`, JJMB logo and maker). The welcome has an ear drawing ("saurara" = listen) and "See all it does". **When a part changes state, update Features "Not yet" and Inside "Where we are now".**
 - **Logo:** `app/www/img/jjmb.webp`, from the owner's `D:/NaijaFintechFraud/JJMB logo.png`, cropped to its frame. The founder's name is on the About page; no email or photo.
-- **Demo film:** `node app/dev-server/record-demo.mjs` (dev server and helper in sample mode must run) films `app/dev-server/preview/demo.html`, where the real app plays itself, into `.local/demo-video/saurara-demo.mp4`. It needs `.local/samples/demo-ha.wav`: parts 4 and 3 of `sample-ha.wav`, chosen because their English comes out well after correction. The corrections typed are the FLEURS text; the English is DeepSeek's stored answer of 22 Dec; the wait for the draft is squeezed to 3 s. The last card says so. **Refilmed late on 29 Dec** after the features changed (the first film still said English was not on the phone). The public copy is `media/saurara-demo.mp4` in the owner's profile repo `batestguy/batestguy`, where the other project films are, because this repo holds no audio; `README.md` and the profile page link to it. The poster and three pictures in `docs/media/` are stills from the film. **Film again when a page shown in it changes.**
+- **Demo film:** `node app/dev-server/record-demo.mjs` (dev server and helper in sample mode must run) films `app/dev-server/preview/demo.html`, where the real app plays itself, into `.local/demo-video/saurara-demo.mp4`. It needs `.local/samples/demo-ha.wav`: parts 4 and 3 of `sample-ha.wav`, chosen because their English comes out well after correction. The corrections typed are the FLEURS text; the English is DeepSeek's stored answer of 22 Dec; the wait for the draft is squeezed to 3 s. The last card says so. **Refilmed late on 29 Dec** after the features changed (the first film still said English was not on the phone). The public copy is `media/saurara-demo.mp4` in the owner's profile repo `batestguy/batestguy`, where the other project films are, because this repo holds no audio; `README.md` and the profile page link to it. The poster and three pictures in `docs/media/` are stills from the film. **Film again when a page shown in it changes.** Since then `demo.js` has eight numbered steps, with `demo-phone.js` playing the phone (recording, made-up access code, opening the `.txt`); that film is only in `.local/deliverable/`.
 - **Sample document for the NGO:** Claude Doc https://claude.ai/artifact/8vNVphcB1wGF8ntwAtjZ3X (owner only), copies in `.local/deliverable/`. Figures: 34.5% words and 9.7% letters wrong on 52 clips (recomputed from `selection.csv` + `fresh-selection.csv`), and 7/8/11 against 14/9/3 on 26 sentences (`fresh-blind-reading.csv`, `correct-ha-reading.csv`; Claude's ratings, not a Hausa reader's).
 - **Checked in Chrome:** axe 4.14.0 no violations on the welcome, list, Steps, Features, Inside and About at 390 and 320 px, no sideways scroll; `home.js` passed. The other page tests were not run again. Not checked: a real phone; the app file has not been rebuilt with these pages.
 

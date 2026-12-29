@@ -7,6 +7,7 @@
   // No request logs: they could end up beside somebody's words.
   "observability": { "enabled": false },
   // TOTAL_MAX_USD is the most all access codes together may ever spend on DeepSeek.
-  "vars": { "DEEPSEEK_URL": "https://api.deepseek.com", "TOTAL_MAX_USD": "5" },
+  "vars": { "DEEPSEEK_URL": "https://api.deepseek.com", "TOTAL_MAX_USD": "5", "HF_DATASET": "batestguy/saurara-shared", "SHARE_MAX_GB": "80" },
+  // HF_DATASET is the private dataset for shared parts, "owner/name". Empty = sharing is closed. Its token is the secret HF_TOKEN.
   "d1_databases": [{ "binding": "DB", "database_name": "saurara-helper", "database_id": "d8319573-f873-4efd-9e9e-3fc5af9c05c4" }]
 }

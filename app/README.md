@@ -60,6 +60,12 @@ wrangler d1 execute saurara-helper --remote --command "<that SQL>"
 Switch a code off: `UPDATE codes SET on_now = 0 WHERE name = '...'`. See spending: `SELECT name, spent, max_usd FROM codes`.
 `TOTAL_MAX_USD` in `wrangler.jsonc` caps all codes together.
 
+### Open sharing for training
+
+Needs a **private** Hugging Face dataset whose `.gitattributes` has `*.json filter=lfs diff=lfs merge=lfs -text`, and a fine-grained token that
+may write to that dataset only. Put `owner/name` in `HF_DATASET` (`wrangler.jsonc`), run `schema.sql` again, `wrangler secret put HF_TOKEN`, deploy.
+Free test: `wrangler dev` with `--var HF_URL:http://127.0.0.1:8793 --var HF_TOKEN:stand-in-token --var HF_DATASET:jjmb/test --var SHARE_MAX_GB:0.002`, then `node test-share.mjs`.
+
 # Native shell — probe P1 record
 
 The emulator is no longer used (`DECISIONS.md` §16); the emulator steps below are history. The
