@@ -1,6 +1,6 @@
 import * as store from './store.js';
 import * as engine from './engine.js';
-import { RATE, decodeTo16k, split, toWav, pcmFromWav } from './audio.js';
+import { RATE, decodeTo16k, split, toWav, clip, pcmFromWav } from './audio.js';
 
 const view = document.getElementById('view');
 const live = document.getElementById('live');
@@ -22,11 +22,17 @@ function el(tag, props = {}, ...kids) {
 const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const when = (iso) => new Date(iso).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
 const say = (text) => { live.textContent = text; };
+const unseen = (text) => el('span', { className: 'sr-only' }, text);
 // The speech model sometimes returns almost nothing for a part that has speech in it. Normal parts gave
 // 6-15 letters a second in the 22 Dec 2026 trial, the failed one under 1; below 3 the user is told to listen.
 const sparse = (t) => t.text.replace(/\s/g, '').length < 3 * (t.end - t.start);
 const finished = (item) => item.turns.length === item.pieces.length;
-const status = (item) => running.get(item.id) ?? (finished(item) ? 'Transcribed' : 'Not finished');
+// turn.text is the locked original. turn.corrected is the user's version, and turn.checkedAt is set only while
+// that version stands ticked as checked against the sound. Recordings saved before 29 Dec 2026 have neither.
+const words = (t) => t.corrected ?? t.text;
+const checked = ({ turns }) => `${turns.filter((t) => t.checkedAt).length} of ${turns.length} `
+  + `${turns.length === 1 ? 'part' : 'parts'} checked`;
+const status = (item) => running.get(item.id) ?? (finished(item) ? checked(item) : 'Not finished');
 
 function show(title, ...kids) {
   const h = el('h1', { tabIndex: -1 }, title);
@@ -185,44 +191,113 @@ async function recording(me, id, error = '') {
   const wav = await store.getAudio(id);
   if (me !== screen) return;
   const url = URL.createObjectURL(wav);
-  cleanup = () => URL.revokeObjectURL(url);
-  const heard = item.turns.some((t) => t.text);
-  const final = el('textarea', { id: 'final', value: item.finalText, spellcheck: true, lang: 'en',
-    on: { input: keep } });
   const hausa = item.language === 'ha';
-  final.setAttribute('aria-describedby', hausa ? 'final-draft final-note' : 'final-note');
-  const saved = el('p', { className: 'quiet' });
+  const count = el('p', { className: 'count' }, checked(item));
   const download = el('button', { type: 'button', className: 'main', on: { click: () => saveTxt(item) } }, 'Download .txt');
-  const copy = item.language === 'en' && heard && !item.finalText
-    ? el('button', { type: 'button', on: { click: () => {
-      final.value = item.turns.map((t) => t.text).filter(Boolean).join('\n\n');
-      copy.remove(); keep(); final.focus();
-    } } }, 'Start from the original copy') : null;
+  const ready = () => { download.disabled = ![...item.turns.map(words), item.finalText].some((t) => t.trim()); };
 
-  async function keep() {
-    item.finalText = final.value;
-    download.disabled = !final.value.trim();
-    try { await store.save(item); saved.textContent = 'Saved on this device.'; }
-    catch { saved.textContent = 'Could not save. Download your text before leaving this page.'; }
+  async function keep(note, before = '') {
+    ready();
+    try { await store.save(item); note.textContent = `${before}Saved on this device.`; }
+    catch {
+      note.textContent = 'Could not save. Download your text before leaving this page.';
+      say(note.textContent);
+    }
   }
-  download.disabled = !item.finalText.trim();
 
+  // One sound at a time: a part stops the whole recording and any other part, and the other way round.
+  const whole = el('audio', { controls: true, src: url, on: { play: stop }, attrs: { 'aria-label': 'Play the recording' } });
+  const player = new Audio();
+  let playing = null, clipUrl = '';
+  player.onended = stop;
+  function stop() {
+    player.pause();
+    URL.revokeObjectURL(clipUrl);
+    if (playing) playing.textContent = 'Play this part';
+    playing = null;
+  }
+  function play(t, name, note) {
+    const same = playing === name;
+    stop();
+    if (same) return;
+    whole.pause();
+    playing = name;
+    name.textContent = 'Stop';
+    player.src = clipUrl = URL.createObjectURL(clip(wav, t.start, t.end));
+    player.play().catch((e) => {
+      if (playing !== name || e.name === 'AbortError') return;
+      stop();
+      note.textContent = 'This part could not be played.';
+      say(note.textContent);
+    });
+  }
+  cleanup = () => { stop(); URL.revokeObjectURL(url); };
+
+  function part(t, i) {
+    const which = `, part ${i + 1}`;
+    const note = el('p', { className: 'quiet' });
+    const name = el('span', {}, 'Play this part');
+    const flag = el('p', { className: 'flag', hidden: !!t.checkedAt }, 'Very few words for this length. Listen to this part again.');
+    const box = el('textarea', { id: `part-${i + 1}`, value: words(t), lang: item.language, spellcheck: !hausa,
+      on: { input: edit } });
+    const tick = el('input', { type: 'checkbox', checked: !!t.checkedAt, on: { change: mark } });
+    let removed = '';
+
+    function edit() {
+      t.corrected = box.value;
+      if (t.checkedAt) {
+        delete t.checkedAt;
+        tick.checked = flag.hidden = false;
+        count.textContent = checked(item);
+        removed = 'You changed this part, so its tick was removed. Tick it again when it matches the sound. ';
+        say(removed);
+      }
+      keep(note, removed);
+    }
+    function mark() {
+      removed = '';
+      if (tick.checked) { t.corrected = box.value; t.checkedAt = new Date().toISOString(); } else delete t.checkedAt;
+      flag.hidden = tick.checked;
+      count.textContent = checked(item);
+      say(checked(item));
+      keep(note);
+    }
+    return el('section', { className: 'part' },
+      el('h3', {}, `Part ${i + 1} `, el('span', { className: 'time' }, `${clock(t.start)} to ${clock(t.end)}`)),
+      el('button', { type: 'button', on: { click: () => play(t, name, note) } }, name, unseen(which)),
+      sparse(t) ? flag : null,
+      el('label', { className: 'field', htmlFor: box.id }, `${LANG[item.language]} text`, unseen(which)), box,
+      el('details', {}, el('summary', {}, 'What the model heard', unseen(which)),
+        el('p', { className: 'original', lang: t.text ? item.language : 'en' }, t.text || '(no words heard)')),
+      el('label', { className: 'check' }, tick, el('span', {}, 'Checked against the sound', unseen(which))),
+      note);
+  }
+
+  function english() {
+    const note = el('p', { className: 'quiet' });
+    const box = el('textarea', { id: 'final', value: item.finalText, spellcheck: true, lang: 'en',
+      attrs: { 'aria-describedby': 'final-draft final-note' },
+      on: { input: () => { item.finalText = box.value; keep(note); } } });
+    return el('section', {}, el('h2', {}, el('label', { htmlFor: 'final' }, 'English copy (optional)')),
+      el('p', { className: 'draft', id: 'final-draft' }, 'Draft – check against the Hausa'),
+      el('p', { className: 'note', id: 'final-note' },
+        'The helpers that translate are not connected yet. For now, type the English yourself.'),
+      box, note);
+  }
+
+  ready();
   show(item.title,
     el('p', { className: 'quiet' }, `${LANG[item.language]}, ${clock(item.seconds)}. ${when(item.createdAt)}`),
-    el('audio', { controls: true, src: url, attrs: { 'aria-label': 'Play the recording' } }),
-    el('section', {}, el('h2', {}, 'Original copy'),
-      el('p', { className: 'quiet' }, 'What the speech model heard. It cannot be changed. The model does not say '
-        + 'how sure it is, so check all of it against the sound.'),
-      heard ? el('div', { className: 'original', lang: item.language }, ...item.turns.map((t) => el('p', {},
-        el('span', { className: 'time' }, clock(t.start)), t.text || '(no words heard)',
-        sparse(t) ? el('span', { className: 'flag', lang: 'en' }, 'Very few words for this length. Listen to this part again.') : null)))
-        : el('p', { className: 'note' }, 'No words were heard in this recording.')),
-    el('section', {}, el('h2', {}, el('label', { htmlFor: 'final' }, 'Final copy in English')),
-      hausa ? el('p', { className: 'draft', id: 'final-draft' }, 'Draft – check against the Hausa') : null,
-      el('p', { className: 'note', id: 'final-note' }, 'The helpers that correct and translate are not connected yet. '
-        + (hausa ? 'For now, type the English yourself.' : 'For now, correct the text yourself.')),
-      copy, final, saved, download),
-    remover(item));
+    whole,
+    el('section', {}, el('h2', {}, 'Correct the text'),
+      el('p', {}, 'Play each part, correct the words, then tick it. The model does not say how sure it is, '
+        + 'so check every part.'),
+      item.turns.some((t) => t.text) ? null : el('p', { className: 'note' }, 'No words were heard in this recording.'),
+      count, ...item.turns.map(part)),
+    hausa ? english() : item.finalText.trim() ? el('section', {}, el('h2', {}, 'Final text saved earlier'),
+      el('p', { className: 'quiet' }, 'Typed before parts could be corrected. It cannot be changed here, and it stays in the download.'),
+      el('p', { className: 'original', lang: 'en' }, item.finalText)) : null,
+    download, remover(item));
 }
 
 function unfinished(me, item, error) {
@@ -268,10 +343,18 @@ function remover(item) {
 }
 
 function saveTxt(item) {
-  const text = [item.title, `Recorded in ${LANG[item.language]}, added ${when(item.createdAt)}`, '',
-    item.finalText.trim(), '', '---',
-    `Original transcript made by a speech model (${item.modelId}). The model gives no confidence scores.`,
-    'The final text was entered by the user, who may have started from the original copy. No AI helper was used.', ''].join('\r\n');
+  const typed = item.finalText.trim(), hausa = item.language === 'ha';
+  const text = [item.title, `Recorded in ${LANG[item.language]}, added ${when(item.createdAt)}`,
+    `${checked(item)} against the sound`, '', `${LANG[item.language].toUpperCase()} TEXT`, '',
+    ...item.turns.flatMap((t) => [`${clock(t.start)} to ${clock(t.end)}${t.checkedAt ? '' : ' [not checked]'}`,
+      words(t).trim() || (t.checkedAt ? '(no speech in this part)' : '(no words)'), '']),
+    ...(typed ? [hausa ? 'ENGLISH COPY (draft, check against the Hausa)' : 'FINAL TEXT SAVED EARLIER', '', typed, ''] : []),
+    '---',
+    `First written by a speech model (${item.modelId}), then open to correction by the user. The model gives no confidence scores.`,
+    'Nobody has confirmed the parts marked [not checked]. They may still contain the model\'s mistakes.',
+    ...(typed ? [hausa ? 'The English copy was entered by the user.'
+      : 'The final text saved earlier was entered by the user, who may have started from the model\'s text.'] : []),
+    'No AI helper was used.', ''].join('\n').replace(/\r?\n/g, '\r\n');
   const url = URL.createObjectURL(new Blob(['\ufeff', text], { type: 'text/plain;charset=utf-8' }));
   const name = item.title.replace(/[\\/:*?"<>|\x00-\x1f]+/g, ' ').trim().slice(0, 80) || 'transcript';
   el('a', { href: url, download: `${name}.txt` }).click();

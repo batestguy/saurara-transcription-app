@@ -35,15 +35,24 @@ export function split(pcm) {
   return pieces;
 }
 
-export function toWav(pcm) {
+function header(bytes) {
   const h = new DataView(new ArrayBuffer(44));
   const tag = (at, s) => [...s].forEach((c, i) => h.setUint8(at + i, c.charCodeAt(0)));
-  tag(0, 'RIFF'); h.setUint32(4, 36 + pcm.byteLength, true); tag(8, 'WAVEfmt ');
+  tag(0, 'RIFF'); h.setUint32(4, 36 + bytes, true); tag(8, 'WAVEfmt ');
   h.setUint32(16, 16, true); h.setUint16(20, 1, true); h.setUint16(22, 1, true);
   h.setUint32(24, RATE, true); h.setUint32(28, RATE * 2, true);
   h.setUint16(32, 2, true); h.setUint16(34, 16, true);
-  tag(36, 'data'); h.setUint32(40, pcm.byteLength, true);
-  return new Blob([h, pcm], { type: 'audio/wav' });
+  tag(36, 'data'); h.setUint32(40, bytes, true);
+  return h;
+}
+
+export const toWav = (pcm) => new Blob([header(pcm.byteLength), pcm], { type: 'audio/wav' });
+
+// One part of a stored recording, start and end in seconds. The rest is never read into memory.
+export function clip(wav, start, end) {
+  const at = (s) => 44 + 2 * Math.round(s * RATE);
+  const sound = wav.slice(at(start), at(end));
+  return new Blob([header(sound.size), sound], { type: 'audio/wav' });
 }
 
 export const pcmFromWav = async (wav) => new Int16Array(await wav.slice(44).arrayBuffer());

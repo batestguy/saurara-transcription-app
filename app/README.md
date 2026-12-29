@@ -10,7 +10,8 @@ From the repo root, then open <http://localhost:8765> in Chrome (phone view: F12
 
 `www/` holds the screens the APK will also load. `dev-server/server.py` stands in for the phone's
 speech engine, using the pinned Omnilingual model under `.local/`. Recordings are kept in the
-browser's own storage; clearing site data deletes them. Not connected yet: the helper team
+browser's own storage; clearing site data deletes them. Each part of a transcript can be played,
+corrected and ticked as checked; the model's original text is kept unchanged. Not connected yet: the helper team
 (clean-up, translation), training upload, the native plugin. `www/probe-translate.html` is the old
 P3 probe page and works only inside the APK.
 

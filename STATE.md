@@ -1,6 +1,18 @@
-# STATE.md — the repo's single state note, updated 22 December 2026. Read this first; `Saurara.txt` is the spec, `DECISIONS.md` the decisions.
+# STATE.md — the repo's single state note, updated 29 December 2026. Read this first; `Saurara.txt` is the spec, `DECISIONS.md` the decisions.
 
-## Current state — 22 December 2026: browser version first (read this first)
+## Step A done — 29 December 2026: correction box (browser version)
+
+**Built** (`app/www/js/app.js`, `audio.js`, `css/style.css`): each part (at most 30 s) has its time, a play button for that part only, an editable box pre-filled with the model's text, the locked original, and a "Checked against the sound" tick. "X of Y parts checked" shows above the parts and in the list. Hausa keeps a separate optional English box; for English the corrected parts are the final copy, and final text saved earlier is shown read-only and stays in the `.txt`.
+
+**Saved on each turn:** `corrected` (absent = never edited or ticked) and `checkedAt` (present only while ticked). `text` is never changed. Editing a ticked part removes `checkedAt`. **For training later, use only turns with `checkedAt`.** No database version change.
+
+**Checked in Chrome (29 Dec, public FLEURS clips, 118 s Hausa and 70 s English; scripts `stepA.js`, `a11y.js`, `flows-bg.js` in `.local/browser-test/`):** edits and ticks kept after reload and the original unchanged; editing clears the tick; every cut sound byte-identical to its stretch of the stored recording, one sound at a time; recordings in the old saved shape open with nothing lost; `.txt` matches the screen with none, some and all parts checked, with and without English, and with a ticked empty part; a failed save shows a message; failure then Continue, delete, broken file and simulated microphone still work; one part worked by keyboard only; axe 4.14.0 zero violations on list, new-recording and transcript screens at 390 and 320 px; no sideways scrolling.
+
+**Not checked:** a real microphone, a real phone, a screen reader, a real failed or full disk (simulated), whether the Hausa is right. This run took about 0.7-1.6 s per second of sound, slower than on 22 Dec, with other work on the PC. In the 70 s English clip the model returned nothing for part 3 (0:36 to 0:52); the "very few words" warning shows there.
+
+**Next (owner, 29 Dec 2026):** polish the pages together with the owner, before steps B and C (connect to the phone, build the app file).
+
+## Current state — 22 December 2026: browser version first
 
 **Owner direction (22 Dec 2026):** no more Android emulator. Build the mobile HTML version and try the features in a browser before the APK (`DECISIONS.md` §16). Emulator steps below and in the `.agent/` plans are superseded.
 
@@ -14,11 +26,11 @@
 
 ## Handoff — start here next session (22 December 2026)
 
-**Owner decision (`DECISIONS.md` §17): ship a pilot app first, train later on the NGO's consented interviews.** No training now. Everything is committed and pushed; no paid run is open (DeepSeek trials so far: 1.4371 USD at peak list price). **No code for the steps below has been written yet.**
+**Owner decision (`DECISIONS.md` §17): ship a pilot app first, train later on the NGO's consented interviews.** No training now. Everything is committed and pushed; no paid run is open (DeepSeek trials so far: 1.4371 USD at peak list price). **Step A is done (29 Dec, section above); B and C are not started.**
 
 **Order of work (owner, 22 Dec):** 1 build the pilot (steps A-C) -> 2 polish the interface together with the owner -> 3 build the second product (Saurara Insights) -> 4 package and release both. Stop and report after each.
 
-### A. Correction box in the browser version (`app/www/js/app.js`)
+### A. Correction box in the browser version (`app/www/js/app.js`) — done 29 Dec 2026
 
 Why: today only the English final copy can be edited. Training needs the **corrected words in the language spoken**, lined up with the sound.
 
