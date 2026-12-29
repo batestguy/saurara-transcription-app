@@ -1,0 +1,12 @@
+{
+  "name": "saurara-helper",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  // No request logs: they could end up beside somebody's words.
+  "observability": { "enabled": false },
+  // TOTAL_MAX_USD is the most all access codes together may ever spend on DeepSeek.
+  "vars": { "DEEPSEEK_URL": "https://api.deepseek.com", "TOTAL_MAX_USD": "5" },
+  "d1_databases": [{ "binding": "DB", "database_name": "saurara-helper", "database_id": "d8319573-f873-4efd-9e9e-3fc5af9c05c4" }]
+}

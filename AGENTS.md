@@ -138,7 +138,9 @@ build/test commands — create the scaffolding when a phase needs it.
 - **Drawn phone:** http://localhost:8765/phone (`app/dev-server/preview/`, never packaged).
 - `app/helper-server/server.py` — the only program that may hold the DeepSeek key (§15, §18). Default is
   sample answers without cost; `--live --max-usd X` spends money, so only with the owner's approval.
-- `app/` — Capacitor 9.2.0 shell, appId `ng.saurara.prototype`. Web UI in `app/www/`; native code
+- `app/helper-online/` — the same helper as a Cloudflare Worker, for the phone app (`app/README.md`). Its instructions are generated
+  from `spike.py`; change them there, run `write-prompts.py`, then `test.mjs team`.
+- `app/` — Capacitor 9.2.0 shell, `applicationId` `ng.saurara.app` (Kotlin package still `ng.saurara.prototype`). Web UI in `app/www/`; native code
   in `app/android/app/src/main/java/ng/saurara/prototype/` (`SherpaTranscribePlugin.kt` is the
   plugin the pages call for speech to text, saving the `.txt` and keeping the screen on).
   Engine pin: `app/SHERPA-PIN.md` (`app/TRANSLATION-PIN.md` is history: the on-phone translator was

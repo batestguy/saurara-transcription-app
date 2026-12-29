@@ -2,6 +2,6 @@
 <resources>
     <string name="app_name">Saurara</string>
     <string name="title_activity_main">Saurara</string>
-    <string name="package_name">ng.saurara.prototype</string>
-    <string name="custom_url_scheme">ng.saurara.prototype</string>
+    <string name="package_name">ng.saurara.app</string>
+    <string name="custom_url_scheme">ng.saurara.app</string>
 </resources>

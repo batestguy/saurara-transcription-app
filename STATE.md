@@ -9,24 +9,47 @@
 | Piece | State |
 |---|---|
 | Pages (record, upload, correct, English, download) | Work in the browser. New look awaits the owner's feedback |
-| Phone app file | Builds (407 MB, arm64, debug-signed, holds the same speech model that was evaluated). **Never run on a phone** |
-| English helper (DeepSeek) | Works on this PC with a spending limit; one live run on public clips. **Not online, no sign-in, so not usable from the phone** |
+| Phone app file | Version 1.0, release-signed, `ng.saurara.app`. Records with the screen off, asks for an access code for English. Final build of 29 Dec has the helper's address: `.local/deliverable/Saurara 1.0.apk` (406 MB). **Never run on a phone** |
+| English helper (DeepSeek) | On this PC: works, with a spending limit. Online version (`app/helper-online/`): **online since 29 Dec** at `saurara-helper.lafiya-pwa.workers.dev`, the owner's Cloudflare account; at most 5 USD in all (owner agreed) |
 | Saurara Insights, contract 1.1, edit log, speaker labels, training upload | Not started |
 
-**Start the drawn phone** (three commands in `app/README.md`), open http://localhost:8765/phone, press "Add sample recordings". The helper starts with stored answers, which cost nothing. `--live --max-usd X` spends the owner's money: ask first. Spent on DeepSeek so far: 1.4371 USD in the trials + 0.1618 USD on 29 Dec, at peak list price.
+**Start the drawn phone** (three commands in `app/README.md`), open http://localhost:8765/phone, press "Add sample recordings". The helper starts with stored answers, which cost nothing. `--live --max-usd X` spends the owner's money: ask first. Spent on DeepSeek so far: 1.4371 USD in the trials + 0.1655 USD on 29 Dec (0.0037 of it the one live test of the online helper), at peak list price.
 
 **Next steps**
 
 1. Owner's feedback on the look; change it.
 2. Owner's Android phone on USB with USB debugging: install (`app/README.md`), then the list "First things to check on a real phone" below.
-3. Helper online: choose a host (terms and cost), sign-in per NGO, rate limit, `meteorjson` licence point (`LICENCE-AUDIT.md`), then its address in `english()` in `app/www/js/engine.js`. Three parts at once is slow for long interviews (Hausa took 0.6-1.2 s per second of sound); look at more at once, or less model thinking.
-4. Background recording (foreground service) and writing the sound to storage while recording: today a crash, or a very long recording, can lose it.
+3. Helper online: done. Access codes are in `.local/keys/access-codes.txt` (local only); make one per NGO (`app/README.md`). Raise `TOTAL_MAX_USD` and deploy again when 5 USD is not enough. Three parts at once is slow for long interviews (Hausa took 0.6-1.2 s per second of sound); look at more at once, or less model thinking.
+4. Very long recordings: sound is now written to storage while recording, but is still held in memory when saved and transcribed (about 115 MB an hour). Not tried beyond short clips.
 
 **Needs the owner:** consent wording signed off and its Hausa checked by a Hausa speaker before any real recording (it already says text goes to DeepSeek); one language at a time on that page, and agreement by button instead of a tick box; whether buttons should also be in Hausa; a Hausa-English reader for the English.
 
 **Tests:** page tests are local only, in `.local/browser-test/` (run in Chrome through DevTools; `load.js` first, then `stepA.js`, `round3.js`, `flows-bg.js`, `english.js` with the helper in sample mode, `a11y.js` after axe; `phone.js` needs `phone-init.js` as the page's first script; `live.js` costs money). Committed checks: `app/helper-server/server.py --self-test`, `evaluation/evaluate.py --self-test`.
 
 **Traps:** Gradle downloads itself again if `C:\Users\<user>\.gradle` is cleared (about 240 MB, slow line). `loggingBehavior: none` must stay, or the shell may print transcripts. A key must never go in `app/www/` or `app/android/`.
+
+## Complete phone app — 29 December 2026 (owner: "build everything including the Hausa to English before giving me")
+
+- **English on the phone:** `app/helper-online/worker.mjs`, a Cloudflare Worker with plain JavaScript and no libraries (so `meteorjson` is not shipped). Instructions come from `spike.py` through `write-prompts.py`. One access code per NGO, kept only as a hash; a limit per code and one for all codes together, set aside before each part so simultaneous requests cannot pass it; 60 parts a minute; no text stored or logged.
+- **Checked, free, on this PC:** `test.mjs team`: 27 parts, 108 messages identical to the Python team's (apart from the model label, where Python repeats the served name), same answers and cost. `test.mjs doors`: wrong and switched-off codes cost nothing, limits hold in a rush, retries, errors.
+- **Recording on the phone:** `RecordingService.kt`, a foreground service that writes 16 kHz sound to a file. Goes on with the screen off or in another app. If the app is swiped away or cut off, the sound is saved the next time Saurara opens.
+- **Release build:** `applicationId` is now `ng.saurara.app`, for good. Signing key in `.local/keys/` (local only). **If it is lost, installed apps can never be updated: the owner must keep a copy elsewhere.**
+- **Checked in Chrome with the phone's side played by a script** (`.local/browser-test/run.mjs`): permission refused, 70 s handed over byte for byte, screen off, silence, phone full, leaving, too short, app cut off and reopened, wrong code, no internet, English, switched-off code, saving. axe 4.14.0: no violations on the code form, Features, Inside, Steps and Ask first. Android lint: no errors.
+- **Helper online, checked 29 Dec:** no code or a wrong code gets 401, a good one 204 (with or without dashes); browsers may call it only from the app's own pages; one live Hausa part (public FLEURS line) came back in English in 9.8 s for 0.0037 USD. In the first minute the new address sometimes answered 404; not seen in the 28 checks after that.
+- **Final app file, checked:** package, version, signature, pages identical to `app/www/`, real address inside; DeepSeek key, access code and signing password searched for in every file and not found.
+- **Older page tests after these changes:** `home`, `english`, `load`, `recording`, `stepA`, `round3`, `a11y` pass (`a11y.js` needs `english.js` then `seed-a11y.js` first, or its English pages say "Recording not found"). axe could not judge the contrast of one item on each English page.
+- **Not checked:** a real phone, so neither the recorder nor the speech engine has run on Android as built now; English from the phone app itself over the internet; a phone call during recording.
+- **Removed:** old debug builds and `.local/apk-probes/`. `.local/T57/` (old on-phone translator) is kept, because the English baseline in `evaluation/agent-spike/` uses it.
+
+## Selling stage — 29 December 2026 (awaiting the owner's look)
+
+Owner: the pitch is a demo video, and pages in the app that say plainly what it is, how it is built and who made it.
+
+- **New pages** (`app/www/js/app.js`), four tabs under Help: Steps, Features (`#/features`, what the app does today and what it does not do yet), Inside (`#/inside`, the architecture: phone, our server, four helpers, what passes between them, where we are now), About (`#/about`, JJMB logo and maker). The welcome has an ear drawing ("saurara" = listen) and "See all it does". **When a part changes state, update Features "Not yet" and Inside "Where we are now".**
+- **Logo:** `app/www/img/jjmb.webp`, from the owner's `D:/NaijaFintechFraud/JJMB logo.png`, cropped to its frame. The founder's name is on the About page; no email or photo.
+- **Demo film:** `node app/dev-server/record-demo.mjs` (dev server and helper in sample mode must run) films `app/dev-server/preview/demo.html`, where the real app plays itself, into `.local/demo-video/saurara-demo.mp4`. It needs `.local/samples/demo-ha.wav`: parts 4 and 3 of `sample-ha.wav`, chosen because their English comes out well after correction. The corrections typed are the FLEURS text; the English is DeepSeek's stored answer of 22 Dec; the wait for the draft is squeezed to 3 s. The last card says so. **Refilmed late on 29 Dec** after the features changed (the first film still said English was not on the phone). The public copy is `media/saurara-demo.mp4` in the owner's profile repo `batestguy/batestguy`, where the other project films are, because this repo holds no audio; `README.md` and the profile page link to it. The poster and three pictures in `docs/media/` are stills from the film. **Film again when a page shown in it changes.**
+- **Sample document for the NGO:** Claude Doc https://claude.ai/artifact/8vNVphcB1wGF8ntwAtjZ3X (owner only), copies in `.local/deliverable/`. Figures: 34.5% words and 9.7% letters wrong on 52 clips (recomputed from `selection.csv` + `fresh-selection.csv`), and 7/8/11 against 14/9/3 on 26 sentences (`fresh-blind-reading.csv`, `correct-ha-reading.csv`; Claude's ratings, not a Hausa reader's).
+- **Checked in Chrome:** axe 4.14.0 no violations on the welcome, list, Steps, Features, Inside and About at 390 and 320 px, no sideways scroll; `home.js` passed. The other page tests were not run again. Not checked: a real phone; the app file has not been rebuilt with these pages.
 
 ## Step A done — 29 December 2026: correction box (browser version)
 

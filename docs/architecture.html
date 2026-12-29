@@ -36,32 +36,33 @@ ul { margin: 1rem 0 0; padding-left: 1.2rem } ul li { margin-bottom: .6rem; max-
 <header class="band"><div class="top">
   <div>
     <h1>How Saurara works</h1>
-    <p>Saurara turns recorded conversations in Hausa or English into a written first draft. Your staff then listen, correct it and download the text.</p>
-    <p>The finished product is an Android phone app. For now the pages are being tested in a computer’s web browser, where everything happens on that one computer. No sound or text is sent over the internet.</p>
+    <p>Saurara turns recorded conversations in Hausa or English into a written first draft. Your staff then listen and correct it, and the corrected text becomes English.</p>
+    <p>It is an Android phone app. The sound never leaves the phone. Only the text is sent over the internet, to be turned into English, and only after everyone agrees.</p>
     <p>Status on 29 December 2026.</p>
   </div>
   <figure>
-    <svg viewBox="0 0 400 560" role="img" aria-label="Sound goes from people into the pages in Chrome. The pages save every part in the browser's storage, send each part of sound to the speech program and get text back, and produce a text file. All of this is inside one computer. Nothing goes to the internet.">
+    <svg viewBox="0 0 400 560" role="img" aria-label="Sound goes from people into the app on the phone. The app saves every part on the phone, sends each part of sound to the speech program and gets text back, and produces a text file. All of this is inside the phone. Corrected text goes out over the internet to the English helper, and an English draft comes back.">
       <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="currentColor"/></marker></defs>
       <text x="200" y="20" text-anchor="middle" class="b">People talking</text>
       <line x1="200" y1="30" x2="200" y2="106" stroke="currentColor" stroke-width="2" marker-end="url(#a)"/>
       <text x="212" y="54">microphone or file</text>
       <rect x="6" y="70" width="388" height="404" rx="6" fill="none" stroke="#f2b632" stroke-width="3"/>
-      <text x="22" y="96" class="b">One computer</text>
+      <text x="22" y="96" class="b">One phone</text>
       <rect x="28" y="110" width="344" height="76" fill="#faf8f3"/>
-      <g style="color:#1a1c26"><text x="200" y="142" text-anchor="middle" class="b">The pages, in Chrome</text><text x="200" y="164" text-anchor="middle">record, correct, tick, download</text></g>
+      <g style="color:#1a1c26"><text x="200" y="142" text-anchor="middle" class="b">The app</text><text x="200" y="164" text-anchor="middle">record, correct, tick, download</text></g>
       <line x1="80" y1="190" x2="80" y2="282" stroke="currentColor" stroke-width="2" marker-end="url(#a)" marker-start="url(#a)"/>
       <text x="92" y="232">every part</text><text x="92" y="250">is saved</text>
       <line x1="262" y1="188" x2="262" y2="282" stroke="currentColor" stroke-width="2" marker-end="url(#a)"/><text x="252" y="241" text-anchor="end">sound</text>
       <line x1="322" y1="288" x2="322" y2="192" stroke="currentColor" stroke-width="2" marker-end="url(#a)"/><text x="332" y="241">text</text>
       <rect x="28" y="288" width="160" height="80" fill="#8089c0"/><rect x="212" y="288" width="160" height="80" fill="#8089c0"/>
-      <g style="color:#10142e"><text x="108" y="322" text-anchor="middle" class="b">Browser storage</text><text x="108" y="344" text-anchor="middle">sound and text</text>
+      <g style="color:#10142e"><text x="108" y="322" text-anchor="middle" class="b">Phone storage</text><text x="108" y="344" text-anchor="middle">sound and text</text>
       <text x="292" y="322" text-anchor="middle" class="b">Speech program</text><text x="292" y="344" text-anchor="middle">writes the first draft</text></g>
       <line x1="200" y1="188" x2="200" y2="410" stroke="currentColor" stroke-width="2" marker-end="url(#a)"/>
       <rect x="110" y="414" width="180" height="42" fill="#f2b632"/><text x="200" y="440" text-anchor="middle" class="b" style="fill:#1a1c26">Text file you download</text>
-      <rect x="28" y="506" width="344" height="42" fill="none" stroke="currentColor" stroke-dasharray="6 5"/><text x="200" y="532" text-anchor="middle">The internet: nothing is sent here</text>
+      <line x1="60" y1="474" x2="60" y2="502" stroke="currentColor" stroke-width="2" marker-end="url(#a)"/><line x1="340" y1="506" x2="340" y2="478" stroke="currentColor" stroke-width="2" marker-end="url(#a)"/>
+      <rect x="28" y="506" width="344" height="42" fill="none" stroke="currentColor" stroke-dasharray="6 5"/><text x="200" y="532" text-anchor="middle">Internet: text out, English back</text>
     </svg>
-    <figcaption>The yellow line is the edge of the computer. Recordings and text stay inside it.</figcaption>
+    <figcaption>The yellow line is the edge of the phone. Recordings stay inside it. Only text crosses it.</figcaption>
   </figure>
 </div></header>
 <main>
@@ -72,24 +73,25 @@ ul { margin: 1rem 0 0; padding-left: 1.2rem } ul li { margin-bottom: .6rem; max-
     <li><b>Record or upload</b>Use the microphone, or a recording you already have.</li>
     <li><b>Get a first draft</b>The sound is cut into parts of at most 30 seconds. Each part is written out and saved as soon as it is ready.</li>
     <li><b>Listen and correct</b>Staff play each part, fix the words and tick it as checked. The first draft is always kept, unchanged, beside the corrections.</li>
+    <li><b>Make the English</b>AI helpers online turn the corrected text into English and mark the words they guessed. Staff read it and change it if they need to.</li>
     <li><b>Download the text</b>Any part that nobody has checked is clearly marked in the file.</li>
   </ol>
 </div></section>
 
 <section class="band"><div>
   <h2>What works now, and what comes later</h2>
-  <div class="state"><b>Record, transcribe, correct, download</b><span class="y">Working</span><p>As a test version in a computer’s web browser.</p></div>
-  <div class="state"><b>Phone app</b><span>Next</span><p>The same pages on an Android phone, with the speech work done on the phone itself.</p></div>
+  <div class="state"><b>Record, correct, make English, download</b><span class="y">Working</span><p>Tested in a computer’s web browser.</p></div>
+  <div class="state"><b>Phone app</b><span>Next</span><p>Version 1.0 is built. The next step is the first test on a real phone.</p></div>
   <div class="state"><b>Saurara Insights</b><span>Later</span><p>A one-page summary of your transcripts.</p></div>
-  <div class="state"><b>Automatic English translation</b><span>In progress</span><p>Part of the finished app. It will send text, never sound, to an online service, DeepSeek, and only with consent. In our trials English made from Hausa was often wrong, so staff correct the Hausa first and read the English after.</p></div>
+  <div class="state"><b>English helper</b><span class="y">Online</span><p>It sends text, never sound, to an online service, DeepSeek. Each organisation gets its own access code and spending limit. In our trials English made from Hausa was often wrong, so staff correct the Hausa first and read the English after.</p></div>
 </div></section>
 
 <section class="band"><div>
   <h2>What to know before you use it</h2>
   <ul>
     <li><b>Staff must check every part.</b>In our test on 52 clips of people reading Hausa aloud, about one word in three was wrong in the first draft. Everyday conversation has not been measured.</li>
-    <li><b>It is not ready for real interviews yet.</b>It has not been tried with a real microphone, on a real phone or with a long interview, and the consent wording is still a draft.</li>
-    <li><b>Keep the app open while recording.</b>Closing it, or a crash, loses the recording in progress.</li>
+    <li><b>It is not ready for real interviews yet.</b>It has not been tried on a real phone or with a long interview, and the consent wording is still a draft.</li>
+    <li><b>Recording is made to survive interruptions.</b>It goes on with the screen off, and if the app is cut off, what was recorded is saved. A real phone still has to prove this.</li>
   </ul>
 </div></section>
 </main>

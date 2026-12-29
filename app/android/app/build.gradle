@@ -14,10 +14,10 @@ android {
     namespace = "ng.saurara.prototype"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "ng.saurara.prototype"
+        applicationId "ng.saurara.app"   // can never change once people have the app
         minSdkVersion rootProject.ext.minSdkVersion
         versionCode 1
-        versionName "0.1-pilot"
+        versionName "1.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         ndk { abiFilters 'arm64-v8a' }   // 64-bit phones only
         aaptOptions {
@@ -28,10 +28,18 @@ android {
     }
     // Stored, not squeezed: the speech model hardly shrinks, and the app can then read its size.
     androidResources { noCompress += ['onnx'] }
+    // The key that proves updates come from us. Local only (.local/keys/), never committed; without it only debug builds work.
+    def keyFile = rootProject.file('../../.local/keys/release.properties')
+    if (keyFile.exists()) {
+        def k = new Properties()
+        keyFile.withInputStream { k.load(it) }
+        signingConfigs { release { storeFile rootProject.file("../../.local/keys/${k.file}"); storePassword k.password; keyAlias k.alias; keyPassword k.password } }
+    }
     buildTypes {
         release {
-            minifyEnabled true
-            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            // Not shrunk: the speech engine is called from native code, and the model is nearly all of the size.
+            minifyEnabled false
+            signingConfig signingConfigs.findByName('release')
         }
     }
 }

@@ -229,6 +229,14 @@ Amended 21 December 2026 (section 15): uploads go through the owner-run helper s
 
 **Sources:** owner instruction (29 December 2026).
 
+## 19. The phone app is completed before it is handed over, 29 December 2026
+
+**Decision:** the owner asked for everything, Hausa to English included, to be built before the app is given to them, with old copies replaced. English on the phone goes through a Cloudflare Worker, because the free plan fits a helper that mostly waits, and Hugging Face now asks for a paid plan for such a server (its Spaces documentation, read through a web search on 29 December 2026). Each NGO gets an access code with its own spending limit. The app's permanent name for Android is `ng.saurara.app`.
+
+**Awaiting the owner:** the Cloudflare sign-in, the total spending limit, and the consent wording.
+
+**Sources:** owner instruction (29 December 2026).
+
 ## Status of Phase 0 items
 
 **Done**

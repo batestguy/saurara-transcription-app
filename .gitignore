@@ -11,3 +11,6 @@ __pycache__/
 
 # local-only data, models, caches and venvs (never committed: audio, weights)
 .local/
+
+# Wrangler leftovers: account name and local test data
+.wrangler/

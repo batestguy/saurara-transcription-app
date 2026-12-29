@@ -23,7 +23,7 @@ corrected and ticked as checked; the model's original text is kept unchanged. No
 ```
 
 The helper starts with stored sample answers only (no key, no cost). `--live --max-usd 0.50` makes real DeepSeek calls.
-On a phone the English page is not connected yet: the helper has no host or sign-in.
+On a phone the English comes from the online helper, below.
 
 ## Phone app (Android, 64-bit)
 
@@ -35,10 +35,30 @@ On a phone the English page is not connected yet: the helper has no host or sign
 ```
 $env:JAVA_HOME="D:\Android\android-studio\jbr"; $env:ANDROID_HOME="D:\Android\Sdk"
 & "$env:ProgramFiles\nodejs\npx.cmd" cap sync android
-cd android; .\gradlew.bat assembleDebug
-& "$env:ANDROID_HOME\platform-tools\adb.exe" install -r app\build\outputs\apk\debug\app-debug.apk
+cd android; .\gradlew.bat assembleRelease
+& "$env:ANDROID_HOME\platform-tools\adb.exe" install -r app\build\outputs\apk\release\app-release.apk
 & "$env:ANDROID_HOME\platform-tools\adb.exe" logcat -s Saurara   # counts and timings only
 ```
+
+The release build is signed with the key in `.local/keys/` (`release.properties` and the `.p12` file). Keep a copy
+somewhere safe: without it, installed apps can never be updated.
+
+## Put the English helper online (Cloudflare, free plan)
+
+`helper-online/` holds the online helper. Free tests: `node app/helper-online/test.mjs team`, and `doors` against
+`wrangler dev`. Wrangler 4.177.0 is installed in `.local/wrangler/`. From `app/helper-online/`, signed in with `wrangler login`:
+
+```
+wrangler d1 create saurara-helper                 # put the id it prints in wrangler.jsonc
+wrangler d1 execute saurara-helper --remote --file schema.sql
+wrangler deploy                                   # put the address it prints in www/js/engine.js (HELPER)
+wrangler secret put DEEPSEEK_API_KEY              # typed in, never in a file
+node codes.mjs "Name of the NGO" 2.50             # prints a code and the SQL that registers it
+wrangler d1 execute saurara-helper --remote --command "<that SQL>"
+```
+
+Switch a code off: `UPDATE codes SET on_now = 0 WHERE name = '...'`. See spending: `SELECT name, spent, max_usd FROM codes`.
+`TOTAL_MAX_USD` in `wrangler.jsonc` caps all codes together.
 
 # Native shell — probe P1 record
 

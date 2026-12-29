@@ -37,6 +37,7 @@ const ICONS = {
   upload: 'M12 16V4M7 9l5-5 5 5M5 20h14', download: 'M12 4v12M7 11l5 5 5-5M5 20h14',
   play: 'M8 5v14l11-7z', pause: 'M8.5 6v12M15.5 6v12', stop: 'M7 7h10v10H7z',
   check: 'M5 12.5l4.5 4.5L19 7.5', back: 'M15 5l-7 7 7 7', next: 'M12 5v14M6 13l6 6 6-6', edit: 'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3', forward: 'M9 5l7 7-7 7',
+  down: 'M12 5v14M6 13l6 6 6-6', up: 'M12 19V5M6 11l6-6 6 6', model: 'M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4',
 };
 function icon(name) {
   const make = (tag, attrs) => { const n = document.createElementNS('http://www.w3.org/2000/svg', tag);
@@ -114,6 +115,17 @@ const writing = () => drawing('writing', (n, k) => [[5, 3], [3, 6], [4, 2]].map(
   return word;
 }))));
 
+// Saurara means "listen": sound going into an ear. Drawn for this app.
+const EAR = [['skin', 'M44 104C36 48 70 12 112 14c44 2 68 40 60 86-6 34-30 46-40 74-8 26-26 42-50 36-20-6-26-26-20-44 6-20-14-34-18-62z'],
+  ['fold', 'M66 92C62 58 84 38 112 40c28 2 42 28 36 56-6 28-30 36-38 60-4 12-12 20-22 18'], ['fold', 'M88 98c-2-20 10-32 26-30 14 2 20 16 16 30-4 12-18 16-24 28']];
+function ear() {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  for (const [k, v] of Object.entries({ viewBox: '28 4 156 216', class: 'ear' })) svg.setAttribute(k, v);
+  svg.append(...EAR.map(([name, d]) => { const p = document.createElementNS(svg.namespaceURI, 'path'); p.setAttribute('class', name); p.setAttribute('d', d); return p; }));
+  const heard = [18, 40, 74, 34, 92, 58, 100, 46, 70, 28].map((h) => { const i = el('i'); i.style.height = `${h}%`; return i; });
+  return el('div', { className: 'listen', attrs: { 'aria-hidden': 'true' } }, el('div', {}, ...heard), svg);
+}
+
 // ---------- home
 const dock = () => el('div', { className: 'dock' },
   el('a', { className: 'button main', href: '#/new' }, icon('mic'), 'Record'),
@@ -141,7 +153,8 @@ async function home(me) {
   addEventListener('progress', onProgress);
   cleanup = () => removeEventListener('progress', onProgress);
   draw(items);
-  if (!items.length) return stage('Turn a conversation into text', el('div', { className: 'picture' }, wave(), writing()), dock());
+  if (!items.length) return stage('Turn a conversation into text', el('div', { className: 'picture' }, ear(), writing()),
+    el('a', { className: 'button see', href: '#/features' }, 'See all it does'), dock());
   show('Your recordings', el('div', { className: 'top' }), dock(), list);
 }
 
@@ -162,29 +175,116 @@ function help() {
     'Words in yellow are guesses.',
     'The sound stays on this device. For the English, only the text is sent to DeepSeek.',
     'Download the text to have a copy.',
-    'If you leave while recording, it stops and saves.',
+    'On the phone, recording goes on with the screen off.',
+    'If you leave the recording page, it stops and saves.',
+    'If a phone call comes in, the call is not recorded.',
     'What Saurara first wrote is always kept. After you change a part, tap Original to see it.',
   ].map((text) => el('li', {}, text))));
+  bar.append(guide());
+}
+const GUIDE = [['#/help', 'Steps'], ['#/features', 'Features'], ['#/inside', 'Inside'], ['#/about', 'About']];
+const guide = () => el('nav', { className: 'tabs', attrs: { 'aria-label': 'About Saurara' } }, ...GUIDE
+  .map(([href, name]) => el('a', { href, attrs: href === location.hash ? { 'aria-current': 'page' } : {} }, name)));
+
+// ---------- everything the app does today, and what it does not do yet
+function features() {
+  show('What you get', ...[
+    ['mic', 'Record', ['Record a conversation, or upload one you already have.', 'Get the words to ask permission, in Hausa and English.',
+      'Be warned if the microphone hears nothing.', 'Keep recording with the phone’s screen off.', 'If the app is cut off, what was recorded is saved.']],
+    ['model', 'Get a first draft', ['Hausa or English speech becomes written words.', 'Each piece is saved as it is written. If it stops, carry on from there.']],
+    ['check', 'Make it right', ['Hear any part again while you read it.', 'Fix words by typing over them.', 'Tick what you have checked, and jump to what is left.', 'Look back at what Saurara first wrote, any time.']],
+    ['edit', 'Read it in English', ['Hausa becomes English. English recordings are tidied up.', 'Guessed words are marked in yellow.', 'Be told when the Hausa changed after the English was written.', 'Change any sentence yourself.']],
+    ['download', 'Keep and share', ['Download one text file: the English, the words as spoken, the times, and what was checked.', 'Name your recordings.', 'Delete the sound and text for good.', 'The sound stays on your device.']],
+  ].map(([picture, name, lines]) => el('section', { className: 'gives' }, el('h2', {}, icon(picture), name), el('ul', {}, ...lines.map((text) => el('li', {}, text))))),
+  el('h2', {}, 'Not yet'), el('ul', { className: 'facts quiet' }, ...['Showing who is speaking.', 'Hausa and English mixed in one recording.',
+    'Counts and summaries of many interviews.'].map((text) => el('li', {}, text))));
+  bar.append(guide());
+}
+
+// ---------- who made it
+function about() {
+  show('About', ear(), el('p', { className: 'lead' }, 'Saurara means “listen” in Hausa. We made it so that what people say in Hausa can be written down, read and used.'),
+    el('section', { className: 'maker' }, el('img', { src: 'img/jjmb.webp', width: 800, height: 800, alt: 'JJMB Data Science Hub logo' }),
+      el('h2', {}, 'Made by JJMB Data Science Hub'), el('p', {}, 'We do statistics, data tools and training for researchers, NGOs and businesses, from Bauchi, Nigeria.'),
+      el('h2', {}, 'Jerry Zachary Bannister'), el('p', {}, 'Founder. Statistician and data scientist.')),
+    el('h2', {}, 'Built with'), el('ul', { className: 'facts' }, ...['Omnilingual, a speech model by Meta', 'sherpa-onnx, which runs it on the phone', 'DeepSeek, for the English'].map((text) => el('li', {}, text))));
+  bar.append(guide());
+}
+
+// ---------- what is inside: the parts of the whole system, and what passes between them
+function inside() {
+  const piece = (picture, name, text) => el('li', {}, icon(picture), el('div', {}, el('h3', {}, name), el('p', {}, text)));
+  const helper = (name, text) => el('li', {}, el('h3', {}, name), el('p', {}, text));
+  const passes = (picture, text) => el('p', { className: `passes ${picture}` }, icon(picture), text);
+  const state = (name, text, now) => el('li', { className: now ? 'now' : '' }, el('strong', {}, name), el('span', {}, text));
+  show('How it works', el('p', { className: 'lead' }, 'Speech becomes text on your phone. Only the text goes out, to be turned into English.'),
+    el('section', { className: 'place' }, el('h2', {}, 'On your phone'), el('ul', {},
+      piece('mic', 'Sound', 'Recorded or uploaded. It never leaves the phone.'),
+      piece('model', 'Speech model', 'Writes the first draft in Hausa or English. No internet needed.'),
+      piece('check', 'Your staff', 'Listen, fix and tick each part. The first draft is always kept.'))),
+    el('div', { className: 'between' }, passes('down', 'Corrected text'), passes('up', 'English draft')),
+    el('section', { className: 'place away' }, el('h2', {}, 'On our server'), el('p', {}, 'Four AI helpers work on the text. They run on DeepSeek, an online AI service.'),
+      el('ol', { className: 'helpers' },
+        helper('Clean-up', 'Fixes spelling and spacing'), helper('Mistake finder', 'Points out doubtful words'),
+        helper('Translator', 'Writes the English'), helper('Checker', 'Compares it with the Hausa'))),
+    el('h2', {}, 'Why we built it this way'),
+    el('ul', { className: 'facts' }, ...['Only text is sent, and only after everyone agrees.', 'Recording and the first draft work without signal.',
+      'People decide. Guesses are marked in yellow, and staff have the last word.'].map((text) => el('li', {}, text))),
+    el('h2', {}, 'Where we are now'),
+    el('ul', { className: 'states' }, state('Working', 'Every page, tested on a computer', true), state('Next', 'First test on a real phone'),
+      state('Later', 'Saurara Insights, a one-page summary of your interviews')));
+  bar.append(guide());
 }
 
 // Shows that the microphone hears something, and says so when it hears nothing at all for 5 seconds.
-function meter(stream) {
-  const ctx = new AudioContext(), ear = ctx.createAnalyser(), wave = new Float32Array(ear.fftSize = 8192);
-  ctx.createMediaStreamSource(stream).connect(ear);
+// show(loud) is to be called five times a second.
+function gauge() {
   const bars = Array.from({ length: 36 }, () => el('i'));
   const warning = el('p', { className: 'error', attrs: { role: 'alert' } });
   let silent = 0;
-  const timer = setInterval(() => {
-    ear.getFloatTimeDomainData(wave);
-    const loud = Math.sqrt(wave.reduce((sum, v) => sum + v * v, 0) / wave.length);
+  const show = (loud, on = true) => {
     bars.forEach((b, i) => { b.style.height = bars[i + 1]?.style.height
       ?? `${Math.max(6, Math.min(100, 2 * (20 * Math.log10(loud + 1e-9) + 55)))}%`; });
-    silent = loud < .001 && ctx.state === 'running' ? silent + 1 : 0;
+    silent = loud < .001 && on ? silent + 1 : 0;
     const text = silent < 25 ? '' : 'No sound. Check the microphone.';
     if (warning.textContent !== text) warning.textContent = text;
+  };
+  return { bars: el('div', { className: 'sound', attrs: { 'aria-hidden': 'true' } }, ...bars), warning, show };
+}
+function meter(stream) {
+  const ctx = new AudioContext(), ear = ctx.createAnalyser(), wave = new Float32Array(ear.fftSize = 8192), drawn = gauge();
+  ctx.createMediaStreamSource(stream).connect(ear);
+  const timer = setInterval(() => {
+    ear.getFloatTimeDomainData(wave);
+    drawn.show(Math.sqrt(wave.reduce((sum, v) => sum + v * v, 0) / wave.length), ctx.state === 'running');
   }, 200);
-  return { bars: el('div', { className: 'sound', attrs: { 'aria-hidden': 'true' } }, ...bars), warning,
-    stop: () => { clearInterval(timer); ctx.close(); } };
+  return { ...drawn, stop: () => { clearInterval(timer); ctx.close(); } };
+}
+
+// ---------- saving a new recording
+const named = (d) => `Recording ${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}, ${d.toLocaleTimeString('en-GB', { timeStyle: 'short' })}`;
+async function add(pcm, title, language, agreedAt, createdAt = new Date().toISOString()) {
+  if (pcm.length < RATE / 2) throw new Error('too short');
+  const item = {
+    id: crypto.randomUUID(), title, language, createdAt,
+    seconds: pcm.length / RATE, consent: { given: true, at: agreedAt, wording: CONSENT_VERSION },
+    pieces: split(pcm), turns: [], modelId: null, finalText: '',
+  };
+  await store.create(item, toWav(pcm));
+  return item.id;
+}
+// Ends what the phone is recording, if anything, and saves it. The phone lets go of the sound only once it is saved here.
+async function collect() {
+  const got = await engine.recorder.take();
+  if (!got) return null;
+  const { language, at } = got.note;
+  let id;
+  try { id = await add(got.pcm, named(new Date(at)), language, at, at); } catch (e) {
+    if (e.message === 'too short') await engine.recorder.forget();
+    throw e;
+  }
+  await engine.recorder.forget();
+  return id;
 }
 
 // ---------- new recording: choose the language, read the words aloud, one tap to agree and start
@@ -207,7 +307,7 @@ function fresh(uploading) {
   const choose = el('label', { className: 'button main', htmlFor: 'file' }, icon('upload'), 'Everyone agreed, choose file');
   const ask = el('section', { hidden: true }, el('div', { className: 'row' }, el('h2', {}, 'Read this aloud'),
     el('span', { className: 'chip' }, 'Draft wording')), words, el('div', { className: 'dock' }, ...(uploading ? [file, choose] : [record])));
-  let recorder, stream, timer, level, agreedAt, closed = false;
+  let recorder, stream, timer, level, agreedAt, finish, closed = false;
 
   const language = () => langs.find((r) => r.checked)?.value;
   function update() {
@@ -220,6 +320,7 @@ function fresh(uploading) {
     agreedAt = new Date().toISOString();
     error.textContent = '';
     record.disabled = true;
+    if (engine.recorder) return startOnPhone();
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     } catch {
@@ -233,16 +334,11 @@ function fresh(uploading) {
     recorder.ondataavailable = (e) => parts.push(e.data);
     recorder.onstop = () => {
       engine.keepAwake(false);
-      document.removeEventListener('visibilitychange', left);
       clearInterval(timer);
       level?.stop();
       stream.getTracks().forEach((t) => t.stop());
-      const now = new Date();
-      use(new Blob(parts, { type: recorder.mimeType }), `Recording ${now.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}, `
-        + now.toLocaleTimeString('en-GB', { timeStyle: 'short' }));
+      use(new Blob(parts, { type: recorder.mimeType }), named(new Date()));
     };
-    const left = () => { if (engine.deafWhenHidden && document.hidden && recorder.state === 'recording') recorder.stop(); };
-    document.addEventListener('visibilitychange', left);
     engine.keepAwake(true);
     const t0 = Date.now();
     const time = el('p', { className: 'clock' }, '0:00');
@@ -254,24 +350,52 @@ function fresh(uploading) {
       el('p', {}, 'Keep this page open'));
   }
 
-  async function use(blob, name) {
+  // The phone records by itself, screen on or off. This page only shows how it is going.
+  async function startOnPhone() {
+    try {
+      await left;   // a recording from before is saved first
+      await engine.recorder.start({ language: language(), at: agreedAt });
+    } catch (e) {
+      error.textContent = e.message;
+      record.disabled = false;
+      return;
+    }
+    const time = el('p', { className: 'clock' }, '0:00'), drawn = gauge();
+    finish = () => {
+      finish = null;
+      clearInterval(timer);
+      save(collect);
+    };
+    if (closed) return finish();
+    timer = setInterval(async () => {
+      const now = await engine.recorder.state().catch(() => null);
+      if (!now || !finish) return;
+      time.textContent = clock(now.seconds);
+      if (!document.hidden) drawn.show(now.loud);
+      if (!now.going) finish();   // the phone is full, or something else took the microphone
+    }, 200);
+    stage('Recording', time, drawn.bars, drawn.warning,
+      el('button', { type: 'button', className: 'round', on: { click: () => finish?.() } }, icon('stop'), 'Stop'),
+      el('p', {}, 'You can turn the screen off'));
+  }
+
+  function use(blob, name) {
     const lang = language();
+    return save(async () => add(await decodeTo16k(blob), name, lang, agreedAt));
+  }
+
+  async function save(make) {
     if (!closed) stage('Preparing', el('div', { className: 'picture busy' }, wave()));
     try {
-      const pcm = await decodeTo16k(blob);
-      if (pcm.length < RATE / 2) throw new Error('too short');
-      const item = {
-        id: crypto.randomUUID(), title: name, language: lang, createdAt: new Date().toISOString(),
-        seconds: pcm.length / RATE, consent: { given: true, at: agreedAt, wording: CONSENT_VERSION },
-        pieces: split(pcm), turns: [], modelId: null, finalText: '',
-      };
-      await store.create(item, toWav(pcm));
-      transcribe(item.id);
-      if (!closed) location.hash = `#/r/${item.id}`;
+      const id = await make();
+      if (!id) throw new Error('nothing recorded');
+      transcribe(id);
+      if (!closed) location.hash = `#/r/${id}`;
     } catch (e) {
       if (closed) { cleanup(); cleanup = () => {}; screen++; }   // the user has moved on, but must still be told
       show('That did not work', el('p', {}, e?.name === 'QuotaExceededError'
-        ? 'This device is full, so the recording was not saved.' : 'The sound is too short, damaged, or not a sound file.'),
+        ? (engine.recorder && !uploading ? 'This phone is full. Free some space, then open Saurara again. Your recording is kept until then.'
+          : 'This device is full, so the recording was not saved.') : 'The sound is too short, damaged, or not a sound file.'),
       el('button', { type: 'button', className: 'main', on: { click: route } }, 'Try again'));
     }
   }
@@ -280,6 +404,7 @@ function fresh(uploading) {
     closed = true;
     clearInterval(timer);
     if (recorder?.state === 'recording') recorder.stop();
+    finish?.();
     stream?.getTracks().forEach((t) => t.stop());
   };
   show('Ask first', error, el('fieldset', {}, el('legend', {}, 'Language spoken'),
@@ -575,7 +700,21 @@ function copy(me, item, wav) {
   const sound = sounds(item, wav, () => view.querySelectorAll('.para'));
   const line = el('p', { className: 'count' }), hint = el('p', { className: 'hint' });
   const sheet = el('div', { className: 'sheet' });
-  const make = (text) => el('button', { type: 'button', className: 'main', on: { click: () => { problem.textContent = ''; translate(item); } } }, text);
+  const make = (text) => el('button', { type: 'button', className: 'main', on: { click: () => { problem.textContent = ''; if (engine.needsCode()) askCode(); else translate(item); } } }, text);
+  // The English costs money, so on a phone the server wants the code each NGO was given. Asked for once.
+  const code = el('input', { type: 'text', id: 'code', maxLength: 20, autocomplete: 'off', autocapitalize: 'characters', spellcheck: false });
+  const codeProblem = el('p', { className: 'error', attrs: { role: 'alert' } });
+  const door = el('form', { className: 'naming', hidden: true, on: { submit: async (e) => {
+    e.preventDefault();
+    codeProblem.textContent = '';
+    try {
+      if (!await engine.useCode(code.value.replace(/[^a-z0-9]/gi, ''))) { codeProblem.textContent = 'That code is not right.'; return code.focus(); }
+    } catch (error) { codeProblem.textContent = error.message; return; }
+    door.hidden = true;
+    translate(item);
+  } } }, el('label', { className: 'field', htmlFor: 'code' }, 'Access code, from JJMB Data Science Hub'),
+  el('div', { className: 'row' }, code, el('button', { type: 'submit' }, 'Continue')), codeProblem);
+  const askCode = () => { door.hidden = false; scrollTo(0, 0); code.focus(); };
   const dock = el('div', { className: 'follow' });
   let shown = [];   // what each paragraph was drawn from, so one being edited is left alone
 
@@ -635,14 +774,14 @@ function copy(me, item, wav) {
     item.turns.forEach((t, i) => { if (now.turns[i].english?.at !== t.english?.at) t.english = now.turns[i].english; });
     body();
     head();
-    if (detail.error) problem.textContent = detail.error;
+    if (detail.error) { problem.textContent = detail.error; if (engine.needsCode()) askCode(); }
     else say(detail.done ? 'Ready' : line.textContent);
   };
   addEventListener('progress', onProgress);
   cleanup = () => { removeEventListener('progress', onProgress); sound.close(); close(); };
   body();
   head();
-  show(item.title, hint, problem, picture, sheet, earlier(item), dock);
+  show(item.title, hint, problem, door, picture, sheet, earlier(item), dock);
   bar.append(tabs(item, true));
 }
 
@@ -725,10 +864,13 @@ function route() {
   const me = ++screen;
   const [, id, second] = location.hash.match(/^#\/r\/([^/]+)(\/en)?$/) ?? [];
   const page = id ? recording(me, id, !!second) : location.hash === '#/new' ? fresh() : location.hash === '#/upload' ? fresh(true)
-    : location.hash === '#/help' ? help() : home(me);
+    : location.hash === '#/help' ? help() : location.hash === '#/inside' ? inside()
+      : location.hash === '#/features' ? features() : location.hash === '#/about' ? about() : home(me);
   Promise.resolve(page).catch(() => {
     if (me === screen) show('That did not work', el('p', {}, 'Your recordings could not be opened.'));
   });
 }
 addEventListener('hashchange', route);
 route();
+// A recording the phone made before the app was closed or cut off.
+const left = engine.recorder ? collect().then((id) => { if (id) transcribe(id); }).catch(() => {}) : null;

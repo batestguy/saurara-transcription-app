@@ -10,6 +10,27 @@ const base64 = (pcm) => new Promise((ok, no) => {
   r.readAsDataURL(new Blob([pcm]));
 });
 
+// On a phone, recording runs outside the page, so it goes on with the screen off, and straight to a file, so it
+// survives a crash. note comes back with the sound. In a browser this is null and the page records by itself.
+export const recorder = native ? {
+  start: (note) => phone('startRecording', { note: JSON.stringify(note) }),
+  state: () => phone('recordingState', {}),
+  // Ends a recording that is still going. Returns { pcm, note }, or null when there is none.
+  async take() {
+    const { bytes, note } = await phone('recorded', {});
+    if (!bytes) return null;
+    const all = new Uint8Array(bytes);
+    for (let from = 0; from < bytes;) {
+      const text = atob((await phone('recordedPiece', { from })).pcm);
+      if (!text) throw new Error('The recording could not be read.');
+      for (let i = 0; i < text.length; i++) all[from + i] = text.charCodeAt(i);
+      from += text.length;
+    }
+    return { pcm: new Int16Array(all.buffer), note: JSON.parse(note) };
+  },
+  forget: () => phone('forgetRecording', {}),
+} : null;
+
 // pcm: 16 kHz mono int16, at most 30 s. Returns { text, modelId }.
 export async function transcribe(pcm) {
   if (native) return phone('transcribe', { pcm: await base64(pcm) });
@@ -25,15 +46,29 @@ export async function transcribe(pcm) {
 
 // text: one part of a transcript. Returns { text, issues, model, prompts }. Goes through our own helper
 // server, which holds the DeepSeek key: a key inside an app can be taken out by anyone who has the app.
+// On a phone that server is online (app/helper-online) and asks for the access code given to the NGO.
+const HELPER = 'https://saurara-helper.lafiya-pwa.workers.dev';   // app/helper-online/, online since 29 Dec 2026
+const CODE = 'saurara-code';
+const offline = () => new Error('No connection. Try again when you have internet.');
+const online = (path, code, body) => fetch(HELPER + path, { method: 'POST', body, headers: { Authorization: `Bearer ${code}` } })
+  .catch(() => { throw offline(); });
+
+export const needsCode = () => native && !localStorage.getItem(CODE);
+// Asks the server whether the code is good, and keeps it on this phone if so.
+export async function useCode(code) {
+  const res = await online('/check', code);
+  if (res.status === 401) return false;
+  if (!res.ok) throw new Error('The English helper did not answer. Try again.');
+  localStorage.setItem(CODE, code);
+  return true;
+}
+
 export async function english(language, text) {
-  if (native) throw new Error('English is not connected on the phone yet.');   // no server address yet (STATE.md)
-  let res;
-  try {
-    res = await fetch('/api/english', { method: 'POST', headers: { 'X-Saurara': '1' }, body: JSON.stringify({ language, text }) });
-  } catch {
-    throw new Error('No connection. Try again when you have internet.');
-  }
-  const body = await res.json();
+  const part = JSON.stringify({ language, text });
+  const res = await (native ? online('/english', localStorage.getItem(CODE), part)
+    : fetch('/api/english', { method: 'POST', headers: { 'X-Saurara': '1' }, body: part }).catch(() => { throw offline(); }));
+  if (native && res.status === 401) localStorage.removeItem(CODE);   // switched off or changed: the page asks for it again
+  const body = await res.json().catch(() => { throw new Error('The English helper did not answer. Try again.'); });
   if (!res.ok) throw new Error(body.error);
   return body;
 }
@@ -53,6 +88,3 @@ export function keepAwake(on) {
   holds += on ? 1 : -1;
   if (native) phone('keepAwake', { on: holds > 0 }).catch(() => {});
 }
-
-// Android gives an app in the background only silence from the microphone.
-export const deafWhenHidden = native;
