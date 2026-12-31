@@ -45,8 +45,8 @@ try {
   const film = (t) => waits.reduce((sum, w) => sum - (t <= w.from ? 0 : t >= w.to ? w.to - w.from - w.into : (t - w.from) * (1 - w.into / (w.to - w.from))), t - t0);
   const total = film(all('end')[0].at), used = shots.filter((s, i) => (shots[i + 1]?.at ?? Infinity) > t0 && film(s.at) < total);
   writeFileSync(`${out}/frames.txt`, used.map((s, i) => `file 'frames/${s.file}'\nduration ${Math.max(.001, (i + 1 < used.length ? film(used[i + 1].at) : total) - Math.max(0, film(s.at))).toFixed(4)}\n`).join('') + `file 'frames/${used.at(-1).file}'\n`);
-  const sounds = marks.flatMap((m, i) => (m.kind === 'sound' ? [{ from: m.from, at: film(m.at), long: marks.slice(i).find((x) => x.kind === 'quiet').at - m.at }] : []));
-  const mix = sounds.map((s, i) => `[1:a]atrim=${s.from}:${s.from + s.long},asetpts=PTS-STARTPTS,loudnorm=I=-18:TP=-2,aresample=48000,afade=t=out:st=${Math.max(0, s.long - .4)}:d=0.4,adelay=${Math.round(s.at * 1000)}[a${i}]`).join(';')
+  const sounds = marks.flatMap((m, i) => (m.kind === 'sound' ? [{ from: m.from, rate: m.rate ?? 1, at: film(m.at), long: marks.slice(i).find((x) => x.kind === 'quiet').at - m.at }] : []));
+  const mix = sounds.map((s, i) => `[1:a]atrim=${s.from}:${s.from + s.long * s.rate},asetpts=PTS-STARTPTS,atempo=${s.rate},loudnorm=I=-18:TP=-2,aresample=48000,afade=t=out:st=${Math.max(0, s.long - .4)}:d=0.4,adelay=${Math.round(s.at * 1000)}[a${i}]`).join(';')
     + `;${sounds.map((_, i) => `[a${i}]`).join('')}amix=inputs=${sounds.length}:normalize=0,asetpts=N/SR/TB,apad[a]`;
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', `${out}/frames.txt`, '-i', '.local/samples/demo-ha.wav', '-filter_complex', `[0:v]fps=30,format=yuv420p[v];${mix}`,
     '-map', '[v]', '-map', '[a]', '-t', total.toFixed(2), '-c:v', 'libx264', '-crf', '20', '-preset', 'medium', '-c:a', 'aac', '-ar', '48000', '-b:a', '128k', '-movflags', '+faststart', `${out}/saurara-demo.mp4`], { stdio: 'inherit' });

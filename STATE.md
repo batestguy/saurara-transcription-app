@@ -17,8 +17,8 @@
 | Phone app file | **1.3** (version code 4, 31 Dec), `ng.saurara.app`, same signature as 1.2: `.local/deliverable/Saurara 1.3.apk` (406 MB). Checked: signature, version, pages identical to `app/www/`, no signing password, access code or key-shaped text in files under 100 MB. **1.3 has not run on a phone.** `Saurara 1.2.apk` is kept beside it until 1.3 has. 1.1 was deleted to save space; the build folder's copy was moved, not kept |
 | English helper (DeepSeek) | Online at `saurara-helper.lafiya-pwa.workers.dev`, owner's Cloudflare account, at most 5 USD in all; 0.0037 USD used |
 | Sharing for training | Online, for holders of an access code (only the owner has one). Works, but **no real recordings yet**: a hidden old copy outlives deleting |
-| Demo film | New eight-step film (123.5 s) in `.local/deliverable/Saurara demo.mp4`; sample pictures looked at, not watched right through. The public one is still the older 139 s film |
-| Git | 31 Dec: the 1.3 code, README with screenshots, and the featured-projects entry (`batestguy/batestguy`) published with the owner’s yes, their photo and the About the Creator text included. No app file, film, sound or key in it |
+| Demo film | **1.3 film (161 s, 31 Dec)**, public at `batestguy/batestguy` `media/saurara-demo.mp4` with the owner's yes, copy in `.local/deliverable/Saurara 1.3 demo.mp4`. Checked with a picture every 2.5 s and the sound times; not listened to by Claude. Sending, saving the sound and uploading are acted, and the last card says so. No "cannot do yet" part, by owner's wish |
+| Git | 31 Dec: 1.3 code, README, screenshots, film, trial app file (release `v1.3.0`, not in git) and the featured-projects entry are public with the owner's yes. No recording or key in them |
 | Insights, contract 1.1, edit log, speaker labels | Not started |
 
 **Next steps, in this order**
@@ -30,7 +30,7 @@
    - if the database is lost, all shared parts are lost with it.
 2. **A Hugging Face key limited to `batestguy/saurara-shared`** before any real recording, then `wrangler secret put HF_TOKEN` and `live-share.py` again. How: `.local/handoff-private.md`.
 3. **First test on the owner's phone** (USB debugging, `app/README.md`), then "First things to check on a real phone" below, English over the internet, and sharing. This does not wait for 1 and 2 if no real interview is shared.
-4. **Film again: the owner wants this next (31 Dec).** `preview/demo.js` follows the new pages but has not been run since. The new film was made before sharing, and one screen in it still says the sound "never leaves the phone". Then ask before replacing the public copy (`batestguy/batestguy`), poster and stills.
+4. **App 1.3 is public as a trial version** (GitHub pre-release `v1.3.0`, owner's yes on 31 Dec). **Before the next version:** the Features page says uploads can be deleted "for good, at any time", which step 1 shows is too strong; fix the deleting or the sentence. The release notes say so meanwhile. After a new film: `record-demo.mjs`, then `bash .local/browser-test/film-sheets.sh`.
 5. Ask before pushing new work, and search it for keys, codes, sound and email first.
 6. A PC version (`.exe`): the owner asked if it is a good idea. Answer given: yes, but after the phone test, and ask the NGO first.
 7. Later: more parts at once for long interviews (Hausa took 0.6-1.2 s per second of sound); very long recordings (held in memory when saved, about 115 MB an hour, not tried); raising `TOTAL_MAX_USD`.

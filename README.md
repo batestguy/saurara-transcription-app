@@ -1,8 +1,20 @@
 # Saurara
 
-**An Android app that turns Hausa conversations into English text, checked by the people who were there.**
+**Record a Hausa interview. Correct it by ear. Hand in English.**
 
-*Saurara* means "listen" in Hausa. The app is made for NGO staff who interview people in Hausa and have to report in English. The phone writes down what was said, staff correct it against the sound, and the corrected Hausa becomes English.
+*Saurara* means "listen" in Hausa. NGO staff interview people in Hausa and must report in English. Saurara is an Android app for that job: the phone writes down what was said **without internet**, staff fix it while listening, and the corrected Hausa becomes an English draft with its guesses marked in yellow.
+
+**[Download the Android app (406 MB, trial version)](https://github.com/batestguy/saurara-transcription-app/releases/download/v1.3.0/Saurara-1.3-arm64.apk)** · **[Watch the demo film (2 min 40 s)](https://cdn.jsdelivr.net/gh/batestguy/batestguy@main/media/saurara-demo.mp4)** · [Release notes](https://github.com/batestguy/saurara-transcription-app/releases/tag/v1.3.0)
+
+[![Watch the demo film: staff listen to a part and correct the Hausa draft](docs/media/saurara-demo-poster.webp)](https://cdn.jsdelivr.net/gh/batestguy/batestguy@main/media/saurara-demo.mp4)
+
+**Why it is different**
+
+- **Made for Hausa first**, and the pages people read before they are recorded are in Hausa too.
+- **The first draft is written on the phone.** No signal needed in the field, and the sound is not sent anywhere for it.
+- **People stay in charge.** Every part can be heard again, fixed and ticked, and the machine's first version is kept.
+- **Permission comes first.** Recording starts only after the person agrees; sharing for training is a second, separate yes.
+- **It says how often it is wrong.** The test results are [below](#how-good-is-it).
 
 ## Screenshots
 
@@ -21,14 +33,12 @@ The real pages of version 1.3, in the browser version with public sample clips.
 <img src="docs/media/search.webp" width="24%" alt="Searching for karama finds ƙarama in a recording">
 </p>
 
-A new demo film is being made. The [older film (2 min)](https://cdn.jsdelivr.net/gh/batestguy/batestguy@main/media/saurara-demo.mp4) shows version 1.0.
-
 ## Where it stands (31 December 2026)
 
 | Part | State |
 |---|---|
 | Record or upload, pause, first draft, correction, English, search, download, send | Built; tested in a browser |
-| Android app 1.3 | Built and signed for 64-bit phones with Android 8 or later (about 406 MB, speech model inside). **1.3 has not been tried on a real phone yet**, so there is no public download |
+| Android app 1.3 | Built and signed for 64-bit phones with Android 8 or later (about 406 MB, speech model inside). **[Trial download](https://github.com/batestguy/saurara-transcription-app/releases/tag/v1.3.0).** 1.3 has not been tried on a real phone yet, so use it for practice recordings first |
 | Online English helper | Online, opened only with an access code; one live sentence tested |
 | Sharing checked parts for training | Online, opened only with an access code; tested with one public clip. No real recordings until deleting is settled: an old copy could still be opened with the store’s key minutes after it was deleted |
 | Consent wording | Draft. A Hausa speaker has approved the new sentence about the sound (31 December 2026) |
@@ -65,6 +75,21 @@ English is made on the English page, with **Make English copy** (access code and
 - **Nothing said is stored or logged by the helper.** Its database holds a scrambled form of each code, the name it was given to, a request count and money spent.
 - **No tracking** in the app.
 
+## Tools that make it work
+
+| Tool | Its job here |
+|---|---|
+| **sherpa-onnx** with ONNX Runtime | Runs the speech model inside the phone, with no internet |
+| **Omnilingual** CTC 300M by Meta (compressed to 365 MB) | Turns Hausa or English speech into the first draft |
+| **Capacitor** with **Kotlin** | Makes plain web pages into an Android app; Kotlin handles the microphone, pausing and recording with the screen off |
+| **Cloudflare Workers** and **D1** | The small online helper: holds the DeepSeek key, checks access codes and keeps to a spending limit |
+| **DeepSeek** | Four steps: clean up, find mistakes, translate, check |
+| **LangGraph** | Used to design and test that team on the computer before it went online |
+| **Hugging Face** | A private store for the voice parts people agree to share |
+| **axe** | Checks the pages for people who use screen readers or keyboards |
+
+The pages themselves are plain HTML, CSS and JavaScript with no build step.
+
 ## How good is it?
 
 It makes mistakes, which is why people check every part. All figures are from [FLEURS](https://huggingface.co/datasets/google/fleurs), public clips of people reading aloud. Real interviews are likely to be harder, and none have been tested.
@@ -80,7 +105,9 @@ Correcting the Hausa first makes the English much better. The English was rated 
 
 ## Try it or build it
 
-The browser version runs the same pages as the phone app. Commands for the browser version, the Android build and the online helper are in [`app/README.md`](app/README.md). The speech model (about 365 MB) and the speech engine are not in this repository; that page says which files are needed.
+**On a phone:** [download the trial version](https://github.com/batestguy/saurara-transcription-app/releases/tag/v1.3.0) (64-bit, Android 8 or later). Recording, the Hausa draft, correcting and sending work without a code. The English needs an access code: [ask for one](https://github.com/batestguy#contact).
+
+**On a computer:** The browser version runs the same pages as the phone app. Commands for the browser version, the Android build and the online helper are in [`app/README.md`](app/README.md). The speech model (about 365 MB) and the speech engine are not in this repository; that page says which files are needed.
 
 ## What is in this repository
 
@@ -98,6 +125,6 @@ The browser version runs the same pages as the phone app. Commands for the brows
 
 Made by JJMB Data Science Hub, Bauchi, Nigeria. The code is under [Apache 2.0](LICENSE).
 
-Built with [Omnilingual](https://huggingface.co/facebook/omniASR-CTC-300M) by Meta (Apache 2.0), [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache 2.0), [Capacitor](https://capacitorjs.com) (MIT) and DeepSeek. Test sentences and demo sound: FLEURS by Google, CC BY 4.0.
+Licences of everything inside the app: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). Built with [Omnilingual](https://huggingface.co/facebook/omniASR-CTC-300M) by Meta (Apache 2.0), [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache 2.0), [Capacitor](https://capacitorjs.com) (MIT) and DeepSeek. Test sentences and demo sound: FLEURS by Google, CC BY 4.0.
 
 This repository holds no recordings, no real interviews, no model files and no keys.
