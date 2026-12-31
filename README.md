@@ -6,38 +6,57 @@
 
 [![Watch the 2-minute demo: the Saurara app on a phone, with Hausa text being corrected](docs/media/saurara-demo-poster.webp)](https://cdn.jsdelivr.net/gh/batestguy/batestguy@main/media/saurara-demo.mp4)
 
-**[Watch the demo (2 min)](https://cdn.jsdelivr.net/gh/batestguy/batestguy@main/media/saurara-demo.mp4)**. It was filmed in the browser version on a computer. The only sound is two short Hausa clips; everything else is explained on screen.
+**[Watch the demo (2 min)](https://cdn.jsdelivr.net/gh/batestguy/batestguy@main/media/saurara-demo.mp4)**. It was filmed in the browser version on a computer. The only sound is two short Hausa clips; everything else is explained on screen. The film shows an earlier version; the pictures below show 1.3.
 
-## Where it stands (29 December 2026)
+## Where it stands (31 December 2026)
 
 | Part | State |
 |---|---|
-| Record or upload, first draft, correction, English, download | Built; tested in a browser |
-| Android app 1.1 | Built and signed. **Not yet tried on a real phone**, so there is no public download |
+| Record or upload, pause, first draft, correction, English, search, download, send | Built; tested in a browser |
+| Android app 1.3 | Built and signed for 64-bit phones with Android 8 or later (about 406 MB, speech model inside). **1.3 has not been tried on a real phone yet**, so there is no public download |
+| Source code here | Still version 1.1. The code of 1.3 follows |
 | Online English helper | Online, opened only with an access code; one live sentence tested |
-| Consent wording | Draft. The Hausa still needs a check by a Hausa speaker before any real interview |
+| Sharing checked parts for training | Online, opened only with an access code; tested with one public clip. No real recordings until deleting is settled: an old copy could still be opened with the store’s key minutes after it was deleted |
+| Consent wording | Draft. A Hausa speaker has approved the new sentence about the sound (31 December 2026) |
 | Speaker labels, mixed Hausa and English, Saurara Insights (summaries of many interviews) | Not started |
 
 ## What it does
 
-1. **Ask first.** The app shows words to read aloud, in Hausa or English, before recording starts.
-2. **Record or upload.** Recording is built to go on with the screen off, and to save what it has if the app is cut off.
+1. **Agree first.** Before every recording the person reads the rules on the phone, in Hausa or English, or has them read aloud. Recording starts only when they tap to agree.
+2. **Record or upload.** Pause and carry on when needed. Recording is built to go on with the screen off, and to save what it has if the app is cut off.
 3. **Get a first draft.** A speech model on the phone writes the Hausa (or English) in parts of up to 30 seconds. This needs no internet.
-4. **Correct it.** Play any part, type over mistakes, tick what is right. The model's first version is always kept.
+4. **Correct it.** The draft reads as one document. Tap any part to hear it, slower if needed, type over mistakes and tick what is right. The model's first version is always kept.
 5. **Make the English.** Four AI helpers clean up the text, look for mistakes, translate and check. Guesses are marked in yellow.
-6. **Download one text file** with the English, the words as spoken, the times, and what was checked.
+6. **Finish.** Download or send one text file with the English, the words as spoken, the times, and what was checked. If the people recorded were told so, staff can also save a copy of the sound.
 
 <p>
-<img src="docs/media/correct.webp" width="32%" alt="Correcting the Hausa draft: each part has a play button, a text box and a Checked tick">
-<img src="docs/media/english.webp" width="32%" alt="The English copy, with one guessed phrase marked in yellow">
-<img src="docs/media/inside.webp" width="32%" alt="The Inside page: sound, speech model and staff on the phone; only the corrected text goes out">
+<img src="docs/media/rules.webp" width="32%" alt="The rules in Hausa, with two buttons: No, and I agree">
+<img src="docs/media/recording.webp" width="32%" alt="Recording: a clock, bars that move with the sound, and Pause and Stop buttons">
+<img src="docs/media/correct.webp" width="32%" alt="Correcting the Hausa draft: the open part has Play, Back 5 seconds, a speed button, the text to fix and a Checked tick">
 </p>
+<p>
+<img src="docs/media/english.webp" width="32%" alt="The English copy, with a guessed word marked in yellow">
+<img src="docs/media/finish.webp" width="32%" alt="The Finish page: Download corrected text, Send corrected text, Save the sound">
+<img src="docs/media/search.webp" width="32%" alt="Searching for karama finds ƙarama in a recording">
+</p>
+
+### Every button on the Finish page
+
+| Button | What it does | Needs |
+|---|---|---|
+| **Download corrected text** | Saves one text file where you choose | Nothing |
+| **Send corrected text** | Sends the same file by WhatsApp, email or another app on the phone | Internet for most apps |
+| **Save the sound** | Saves a sound file where you choose. Only for recordings agreed to under the new wording | Space: about 2 MB a minute |
+| **Upload voice and corrected text** | Sends the checked parts you pick, over the internet, to a private store that teaches Saurara. Works in the phone app only | A second yes from the people recorded, an access code, internet |
+| **Delete** | Deletes the sound and text from the phone. What was uploaded stays; to delete that too, do it first, under "Shared for training" | Nothing |
+
+English is made on the English page, with **Make English copy** (access code and internet). **Search** on the first page looks in names, words and English, and finds ƙ, ɗ, ɓ and ƴ when you type plain letters.
 
 ## How it works
 
 ![On the phone, sound goes to the speech model, which writes the first draft, and staff listen and correct it. Only text goes to the online helper: clean-up and mistake finder, then translator, then checker. An English draft with guesses marked comes back to the staff.](docs/media/how-it-works.svg)
 
-- **The sound stays on the phone, unless people choose to share it.** For the English, only text is sent, to our helper and on to DeepSeek, and the consent words say so.
+- **The sound stays with the staff, unless people choose to share it.** The app sends it nowhere by itself; staff can save a copy. For the English, only text is sent, to our helper and on to DeepSeek, and the consent words say so.
 - **Sharing for training is a separate choice.** After a second yes, staff can send checked parts, sound and corrected text, to a private store to teach Saurara. They leave out parts with names, and can delete what they sent.
 - **No key in the app.** The helper holds the DeepSeek key. Each organisation gets an access code with its own spending limit, and one limit covers all codes together.
 - **Nothing said is stored or logged by the helper.** Its database holds a scrambled form of each code, the name it was given to, a request count and money spent.
