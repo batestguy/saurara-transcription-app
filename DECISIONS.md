@@ -262,3 +262,34 @@ Amended 21 December 2026 (section 15): uploads go through the owner-run helper s
 **Account (owner, 29 Dec):** `batestguy/saurara-shared`. A key limited to this dataset is needed before real recordings.
 
 **Open:** whether to lock each share with its own key, so that deleting is for good whatever Hugging Face keeps (proposed, `STATE.md`); sign-off of the second question and a Hausa speaker's check of its wording; automatic name removal (section 15); who at JJMB may open the dataset; how long it is kept.
+
+## 21. One rules page before every recording, and seven pages in order — 30 December 2026
+
+**Decision (owner):** what happens to people's words (turned into text, sound stays on the device, text goes to DeepSeek's servers, they can say no) is said **once**, on a rules page the person recorded reads and agrees to before every recording. The rest of the app no longer repeats it. The plan was shown to the owner page by page before building.
+
+**The pages:** home, language, rules, recording, check, English, Finish. The rules page is wholly in the language chosen. "I agree" starts the recording ("We all agree" when staff say more than one person will speak); "No" records nothing. The training question is a separate, empty tick on the same page. For an upload, staff confirm that everyone agreed. The draft reads as one document, and a tapped part opens to be heard, fixed and ticked. Finish holds the download, the upload for training (voice and text together) and deleting.
+
+**Kept on purpose:** DeepSeek's name under "Built with" on the About page, and the note in the downloaded file that an AI wrote the English. The training question can still be asked later, on the sharing page.
+
+**Open:** the owner's sign-off of the wording (`rules-draft-2026-12-30`), and a Hausa speaker's check: the title, the buttons, the sharing exception and "recording starts when you tap" are new Hausa.
+
+## 22. The opening, easier listening, pausing, sending, keeping the sound, and search — 31 December 2026
+
+**Decision (owner):** a second opening screen with the app's name, and four things other apps have that this one lacked: easier listening, pausing while recording, sending the text and saving the sound, and search. The plan was approved by the owner before building; the phone app file is built only after the owner has tried it in the browser.
+
+**The promise about the sound changes.** Until now the rules page said the sound stays on the device. Saving a copy elsewhere would break that, so it now says: "The sound stays with the staff who record you, unless you agree to share it. They may keep a safe copy." (Hausa: "Sautin zai tsaya a hannun ma’aikatan da suka ɗauke ku, sai dai idan kun yarda a raba shi. Za su iya ajiye kwafi.") Wording version `rules-draft-2026-12-31`.
+
+**Limits kept in the app:**
+
+- "Save the sound" is offered only for recordings agreed to under the new wording (and the public samples). Older ones say why not. A recording cut off before the update keeps the wording it was agreed to under.
+- Only the text goes to WhatsApp, email and the like. The sound can only be saved to a place staff choose on the phone's own save screen.
+- Pausing switches the microphone off, it does not only skip the sound.
+- The copy of the text made for sending is in the app's private folder, is replaced by the next one, and goes when a recording is deleted. No other folder of the app can be opened by another app.
+
+**Left out:** who is speaking (needs another model and its licence check; the biggest gap left), a Word file, dark colours, and AI summaries or chat, because with about one Hausa word in three wrong in the first draft a summary could mislead.
+
+**Sources, read 31 December 2026:** Otter (https://otter.ai/pricing), Google Recorder (https://support.google.com/pixelphone/answer/16267696), oTranscribe (https://github.com/adifah/oTranscribe).
+
+**After trying it (31 December 2026):** the owner approved the build, and reports that a Hausa speaker says the wording is okay.
+
+**Open:** whether the "Draft wording" label may go, and whether the second question (training) was checked too.

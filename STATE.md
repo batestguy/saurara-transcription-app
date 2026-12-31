@@ -1,4 +1,4 @@
-# STATE.md — the repo's single state note, updated 29 December 2026. Read this first; `Saurara.txt` is the spec, `DECISIONS.md` the decisions.
+# STATE.md — the repo's single state note, updated 31 December 2026. Read this first; `Saurara.txt` is the spec, `DECISIONS.md` the decisions.
 
 ## Handoff — start here next session (29 December 2026, 19:00)
 
@@ -6,27 +6,31 @@
 
 **Stopped at a question to the owner, not answered yet:** may the lock (step 1 below) be added to the online helper and tested with the same public clip? The owner answered "document this, we will continue later". **Do not build or deploy the lock before a yes.**
 
+**30 Dec, owner: rules page and new page order (`DECISIONS.md` §21), built in `app/www/` and in app file 1.2.** The demo film and the pictures in `docs/media/` show the old pages. The demo script `preview/demo.js` was changed to follow the new pages but not run. `node .local/browser-test/run-look.mjs` walks all seven pages with axe and pictures. The older page tests can run side by side on different ports: `load.js stepA.js round3.js`, `english.js recording.js seed-a11y.js a11y.js`, `home.js`. The owner says the app worked when they tested it (30 Dec); which phone, which parts and how fast is not recorded.
+
+**31 Dec, owner: version 1.3 (`DECISIONS.md` §22), built in `app/www/`, tried by the owner in the browser ("looks good"), and built as app file 1.3.** Two opening screens; pause, back 5 seconds and speed inside a part; Pause while recording; "Send corrected text"; "Save the sound" (only for recordings agreed to under the new wording); search. The owner reports that a Hausa speaker says the wording is okay (31 Dec); taken as the new sentence about the sound. The app still says "Draft wording": the owner has not said whether that label may go, or whether the second question was checked too. README pictures: `readme-pics.mjs`. Test: `node .local/browser-test/run-13.mjs browser` and `… phone` (can run side by side).
+
 **Where it stands**
 
 | Piece | State |
 |---|---|
-| Phone app file | **1.1** (version code 2), `ng.saurara.app`, same signature as 1.0, sharing inside: `.local/deliverable/Saurara 1.1.apk` (406 MB). **Never run on a phone** |
+| Phone app file | **1.3** (version code 4, 31 Dec), `ng.saurara.app`, same signature as 1.2: `.local/deliverable/Saurara 1.3.apk` (406 MB). Checked: signature, version, pages identical to `app/www/`, no signing password, access code or key-shaped text in files under 100 MB. **1.3 has not run on a phone.** `Saurara 1.2.apk` is kept beside it until 1.3 has. 1.1 was deleted to save space; the build folder's copy was moved, not kept |
 | English helper (DeepSeek) | Online at `saurara-helper.lafiya-pwa.workers.dev`, owner's Cloudflare account, at most 5 USD in all; 0.0037 USD used |
 | Sharing for training | Online, for holders of an access code (only the owner has one). Works, but **no real recordings yet**: a hidden old copy outlives deleting |
 | Demo film | New eight-step film (123.5 s) in `.local/deliverable/Saurara demo.mp4`; sample pictures looked at, not watched right through. The public one is still the older 139 s film |
-| Git | Work up to this handoff committed and pushed to `main`, 29 Dec. No app file, film, sound or key in it |
+| Git | 31 Dec: the 1.3 code, README with screenshots, and the featured-projects entry (`batestguy/batestguy`) published with the owner’s yes, their photo and the About the Creator text included. No app file, film, sound or key in it |
 | Insights, contract 1.1, edit log, speaker labels | Not started |
 
 **Next steps, in this order**
 
-1. **The lock (proposed, waits for the owner's yes).** Each share gets its own random key, kept only in our database (D1); the Worker encrypts the sound and `parts.json` (AES-GCM, built into Workers) before they go to Hugging Face; removing a share also destroys its key, so any copy left there cannot be opened. It also protects the voices if the Hugging Face key leaks. Server only: `share.mjs`, `schema.sql`, `test-share.mjs`; the app stays 1.1, because it only passes back the `sha` it is given. To settle:
+1. **The lock (proposed, waits for the owner's yes).** Each share gets its own random key, kept only in our database (D1); the Worker encrypts the sound and `parts.json` (AES-GCM, built into Workers) before they go to Hugging Face; removing a share also destroys its key, so any copy left there cannot be opened. It also protects the voices if the Hugging Face key leaks. Server only: `share.mjs`, `schema.sql`, `test-share.mjs`; the app needs no change, because it only passes back the `sha` it is given. To settle:
    - the same clip sent twice must give the same bytes (for example, take the nonce from the clip's own fingerprint), or retries leave extra files;
    - a small tool for the owner that unlocks shares for training;
    - D1 keeps past states for some days ("Time Travel"), so a destroyed key is only truly gone after that: look up how long, and say so in the app;
    - if the database is lost, all shared parts are lost with it.
 2. **A Hugging Face key limited to `batestguy/saurara-shared`** before any real recording, then `wrangler secret put HF_TOKEN` and `live-share.py` again. How: `.local/handoff-private.md`.
 3. **First test on the owner's phone** (USB debugging, `app/README.md`), then "First things to check on a real phone" below, English over the internet, and sharing. This does not wait for 1 and 2 if no real interview is shared.
-4. **Film again** after the phone test: the new film was made before sharing, and one screen in it still says the sound "never leaves the phone". Then ask before replacing the public copy (`batestguy/batestguy`), poster and stills.
+4. **Film again: the owner wants this next (31 Dec).** `preview/demo.js` follows the new pages but has not been run since. The new film was made before sharing, and one screen in it still says the sound "never leaves the phone". Then ask before replacing the public copy (`batestguy/batestguy`), poster and stills.
 5. Ask before pushing new work, and search it for keys, codes, sound and email first.
 6. A PC version (`.exe`): the owner asked if it is a good idea. Answer given: yes, but after the phone test, and ask the NGO first.
 7. Later: more parts at once for long interviews (Hausa took 0.6-1.2 s per second of sound); very long recordings (held in memory when saved, about 115 MB an hour, not tried); raising `TOTAL_MAX_USD`.
@@ -97,7 +101,7 @@ All passed on 29 Dec, except the leftover copy (below). `python` is `.local/saur
 Owner: the pitch is a demo video, and pages in the app that say plainly what it is, how it is built and who made it.
 
 - **New pages** (`app/www/js/app.js`), four tabs under Help: Steps, Features (`#/features`, what the app does today and what it does not do yet), Inside (`#/inside`, the architecture: phone, our server, four helpers, what passes between them, where we are now), About (`#/about`, JJMB logo and maker). The welcome has an ear drawing ("saurara" = listen) and "See all it does". **When a part changes state, update Features "Not yet" and Inside "Where we are now".**
-- **Logo:** `app/www/img/jjmb.webp`, from the owner's `D:/NaijaFintechFraud/JJMB logo.png`, cropped to its frame. The founder's name is on the About page; no email or photo.
+- **Logo:** `app/www/img/jjmb.webp`, from the owner's `D:/NaijaFintechFraud/JJMB logo.png`, cropped to its frame. Since 30 Dec the About page also has the owner's photo (`jerry.webp`), a short text, email and a support link; made public with the owner's yes on 31 Dec.
 - **Demo film:** `node app/dev-server/record-demo.mjs` (dev server and helper in sample mode must run) films `app/dev-server/preview/demo.html`, where the real app plays itself, into `.local/demo-video/saurara-demo.mp4`. It needs `.local/samples/demo-ha.wav`: parts 4 and 3 of `sample-ha.wav`, chosen because their English comes out well after correction. The corrections typed are the FLEURS text; the English is DeepSeek's stored answer of 22 Dec; the wait for the draft is squeezed to 3 s. The last card says so. **Refilmed late on 29 Dec** after the features changed (the first film still said English was not on the phone). The public copy is `media/saurara-demo.mp4` in the owner's profile repo `batestguy/batestguy`, where the other project films are, because this repo holds no audio; `README.md` and the profile page link to it. The poster and three pictures in `docs/media/` are stills from the film. **Film again when a page shown in it changes.** Since then `demo.js` has eight numbered steps, with `demo-phone.js` playing the phone (recording, made-up access code, opening the `.txt`); that film is only in `.local/deliverable/`.
 - **Sample document for the NGO:** Claude Doc https://claude.ai/artifact/8vNVphcB1wGF8ntwAtjZ3X (owner only), copies in `.local/deliverable/`. Figures: 34.5% words and 9.7% letters wrong on 52 clips (recomputed from `selection.csv` + `fresh-selection.csv`), and 7/8/11 against 14/9/3 on 26 sentences (`fresh-blind-reading.csv`, `correct-ha-reading.csv`; Claude's ratings, not a Hausa reader's).
 - **Checked in Chrome:** axe 4.14.0 no violations on the welcome, list, Steps, Features, Inside and About at 390 and 320 px, no sideways scroll; `home.js` passed. The other page tests were not run again. Not checked: a real phone; the app file has not been rebuilt with these pages.
@@ -151,7 +155,7 @@ Owner decision (`DECISIONS.md` §18): DeepSeek is in the app given to the NGO; p
 - **Look:** own icon and start screen; Capacitor's default pictures removed.
 - **Not packaged:** Whisper test model, sample clips, old translation model, ONNX Runtime 1.32 copies. Moved to `.local/apk-probes/` (gitignored). The P1-P3 probe code and `probe-translate.html` are removed; they are in git history (commit `92bacde` and before).
 - **Checked on the PC only:** new `phone.js` + `phone-init.js` play the phone's side in Chrome (sound handed over byte for byte, save / back out / failure, screen hold released, leaving saves, phone error words shown and Continue works); browser tests `stepA.js`, `flows-bg.js`, `round3.js`, `recording.js` passed again.
-- **First things to check on a real phone:** opens; microphone permission; first start of the model (time, memory); seconds of work per second of sound; saving; Back; status-bar colours; leaving while recording; closing and continuing.
+- **First things to check on a real phone:** opens; microphone permission; first start of the model (time, memory); seconds of work per second of sound; saving; Back; status-bar colours; leaving while recording; closing and continuing. **New in 1.3, first on the list because they cannot be checked on a computer:** pausing the real microphone (is there sound after Continue, does the notice say Paused), the list of places to send the text, the save screen for the sound (does the file open elsewhere, is its name right).
 - **Open:** the app still has the internet permission, which the web view may need for its own local pages; test on a phone whether it can be dropped, which would let Android itself guarantee that nothing is sent. Long recordings are still held in memory. `appId` is still `ng.saurara.prototype`.
 
 ### Fewer words, fewer warnings — third round, 29 December 2026 (awaiting the owner's feedback)

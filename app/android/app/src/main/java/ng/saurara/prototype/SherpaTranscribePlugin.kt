@@ -2,12 +2,17 @@ package ng.saurara.prototype
 
 import android.Manifest
 import android.app.Activity
+import android.content.ClipData
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
+import android.provider.DocumentsContract
 import android.util.Base64
 import android.util.Log
 import android.view.WindowManager
+import android.webkit.MimeTypeMap
 import androidx.activity.result.ActivityResult
+import androidx.core.content.FileProvider
 import com.getcapacitor.JSObject
 import com.getcapacitor.PermissionState
 import com.getcapacitor.Plugin
@@ -23,11 +28,12 @@ import com.k2fsa.sherpa.onnx.OfflineRecognizer
 import com.k2fsa.sherpa.onnx.OfflineRecognizerConfig
 import java.io.File
 import java.io.IOException
+import java.io.OutputStream
 import java.io.RandomAccessFile
 import java.util.concurrent.Executors
 
 /**
- * What the pages need from the phone: recording, speech to text, saving a text file, keeping the screen on.
+ * What the pages need from the phone: recording, speech to text, saving and sending files, keeping the screen on.
  * Called only from app/www/js/engine.js. The log gets counts and timings, never sound or text.
  */
 @CapacitorPlugin(name = "SherpaTranscribe", permissions = [
@@ -63,11 +69,19 @@ class SherpaTranscribePlugin : Plugin() {
         }
     }
 
+    /** on: true switches the microphone off, false switches it on again in the same recording. */
+    @PluginMethod
+    fun pauseRecording(call: PluginCall) = tape.execute {
+        val on = call.getBoolean("on", false) == true
+        if (RecordingService.pause(on)) call.resolve()
+        else call.reject(if (on) "It could not pause. It is still recording." else "The microphone could not start. Close other apps that use it.")
+    }
+
     /** going is false once recording has ended by itself, for example because the phone is full. */
     @PluginMethod
     fun recordingState(call: PluginCall) = call.resolve(JSObject().put("going", RecordingService.going)
         .put("loud", RecordingService.loud).put("seconds", RecordingService.written / 2.0 / RATE)
-        .put("full", RecordingService.full))
+        .put("full", RecordingService.full).put("paused", RecordingService.paused))
 
     /** Ends the recording if one is going, and says what is kept: bytes (0 when nothing) and the note. */
     @PluginMethod
@@ -206,6 +220,103 @@ class SherpaTranscribePlugin : Plugin() {
         }
     }
 
+    /** Opens Android's own list of places to send a text file. Only text is ever sent this way. */
+    @PluginMethod
+    fun shareText(call: PluginCall) {
+        val text = call.getString("text") ?: return call.reject("No text was given.")
+        try {
+            shared().deleteRecursively()   // the copy from last time
+            shared().mkdirs()
+            val file = File(shared(), File(call.getString("name") ?: "").name.ifBlank { "transcript.txt" })
+            file.writeText(text)
+            val place = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+            val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_STREAM, place)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            send.clipData = ClipData.newRawUri("", place)   // carries the permission through the list
+            activity.startActivity(Intent.createChooser(send, null))
+            call.resolve()
+        } catch (t: Throwable) {
+            Log.e(TAG, "share error=${t.javaClass.simpleName}")
+            call.reject("It could not be sent. Download it instead.")
+        }
+    }
+
+    /** The recording was deleted, so the copy made for sending goes too. */
+    @PluginMethod
+    fun forgetShared(call: PluginCall) { shared().deleteRecursively(); call.resolve() }
+
+    private fun shared() = File(context.cacheDir, "shared")
+
+    private var sound: OutputStream? = null   // the sound file being saved, and where it is; touched only on tape
+    private var soundPlace: Uri? = null
+
+    /** Opens the "save as" screen for a sound file. After saved=true the page sends soundPiece()s, then closeSound(). */
+    @PluginMethod
+    fun openSound(call: PluginCall) {
+        // Android adds a second ending to the name when the type is not the one it knows for .wav, so it is asked.
+        val type = MimeTypeMap.getSingleton().getMimeTypeFromExtension("wav") ?: "audio/x-wav"
+        val ask = Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+            .setType(type).putExtra(Intent.EXTRA_TITLE, call.getString("name", "recording.wav"))
+        try {
+            startActivityForResult(call, ask, "soundPlaceChosen")
+        } catch (t: Throwable) {
+            Log.e(TAG, "sound error=${t.javaClass.simpleName}")
+            call.reject("This phone could not open the save screen.")
+        }
+    }
+
+    @ActivityCallback
+    fun soundPlaceChosen(call: PluginCall?, result: ActivityResult) {
+        val place = result.data?.data
+        if (call == null) return
+        if (result.resultCode != Activity.RESULT_OK || place == null) {
+            call.resolve(JSObject().put("saved", false))
+            return
+        }
+        tape.execute {
+            try {
+                endSound(false)   // one left open when the page was closed half way
+                soundPlace = place
+                sound = context.contentResolver.openOutputStream(place, "wt")!!
+                call.resolve(JSObject().put("saved", true))
+            } catch (t: Throwable) {
+                Log.e(TAG, "sound error=${t.javaClass.simpleName}")
+                endSound(false)
+                call.reject(NOT_SAVED)
+            }
+        }
+    }
+
+    /** wav: the next piece of the file, as base64. */
+    @PluginMethod
+    fun soundPiece(call: PluginCall) = tape.execute {
+        try {
+            sound!!.write(Base64.decode(call.getString("wav")!!, Base64.DEFAULT))
+            call.resolve()
+        } catch (t: Throwable) {
+            Log.e(TAG, "sound error=${t.javaClass.simpleName}")
+            call.reject(NOT_SAVED)
+        }
+    }
+
+    /** whole: true when every piece was sent. Otherwise the unfinished file is deleted. */
+    @PluginMethod
+    fun closeSound(call: PluginCall) = tape.execute {
+        if (endSound(call.getBoolean("whole", false) == true)) call.resolve() else call.reject(NOT_SAVED)
+    }
+
+    private fun endSound(whole: Boolean): Boolean {
+        val place = soundPlace ?: return !whole
+        val closed = try { sound?.close(); true } catch (t: Throwable) { false }
+        sound = null
+        soundPlace = null
+        if (whole && closed) return true
+        try { DocumentsContract.deleteDocument(context.contentResolver, place) } catch (t: Throwable) {
+            Log.e(TAG, "sound left error=${t.javaClass.simpleName}")
+        }
+        return !whole
+    }
+
     @PluginMethod
     fun keepAwake(call: PluginCall) {
         val on = call.getBoolean("on", false) == true
@@ -219,6 +330,7 @@ class SherpaTranscribePlugin : Plugin() {
     override fun handleOnDestroy() {
         worker.execute { recognizer?.release(); recognizer = null }
         worker.shutdown()
+        tape.execute { endSound(false) }
         tape.shutdown()
     }
 
@@ -227,6 +339,7 @@ class SherpaTranscribePlugin : Plugin() {
         const val RATE = 16000
         const val MAX_SECONDS = 40
         const val PIECE_BYTES = RATE * 2 * 30
+        const val NOT_SAVED = "The sound was not saved. The phone may be full."
         const val SPARE_BYTES = 50L * 1024 * 1024
         const val ASSETS = "model/omnilingual-ctc-300m"
         // The same model and id as app/dev-server/server.py and evaluation/evaluate.py.

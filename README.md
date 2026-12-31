@@ -4,9 +4,24 @@
 
 *Saurara* means "listen" in Hausa. The app is made for NGO staff who interview people in Hausa and have to report in English. The phone writes down what was said, staff correct it against the sound, and the corrected Hausa becomes English.
 
-[![Watch the 2-minute demo: the Saurara app on a phone, with Hausa text being corrected](docs/media/saurara-demo-poster.webp)](https://cdn.jsdelivr.net/gh/batestguy/batestguy@main/media/saurara-demo.mp4)
+## Screenshots
 
-**[Watch the demo (2 min)](https://cdn.jsdelivr.net/gh/batestguy/batestguy@main/media/saurara-demo.mp4)**. It was filmed in the browser version on a computer. The only sound is two short Hausa clips; everything else is explained on screen. The film shows an earlier version; the pictures below show 1.3.
+The real pages of version 1.3, in the browser version with public sample clips.
+
+<p>
+<img src="docs/media/opening.webp" width="24%" alt="The opening: moving yellow bars and the name Saurara on deep blue">
+<img src="docs/media/rules.webp" width="24%" alt="The rules in Hausa, with two buttons: No, and I agree">
+<img src="docs/media/recording.webp" width="24%" alt="Recording: a clock, bars that move with the sound, and Pause and Stop buttons">
+<img src="docs/media/correct.webp" width="24%" alt="Correcting the Hausa draft: the open part has Play, Back 5 seconds, a speed button, the text to fix and a Checked tick">
+</p>
+<p>
+<img src="docs/media/english.webp" width="24%" alt="The English copy, with a guessed word marked in yellow">
+<img src="docs/media/finish.webp" width="24%" alt="The Finish page: Download corrected text, Send corrected text, Save the sound">
+<img src="docs/media/upload.webp" width="24%" alt="Lower on the Finish page: Save the sound, Upload voice and corrected text, Delete">
+<img src="docs/media/search.webp" width="24%" alt="Searching for karama finds ƙarama in a recording">
+</p>
+
+A new demo film is being made. The [older film (2 min)](https://cdn.jsdelivr.net/gh/batestguy/batestguy@main/media/saurara-demo.mp4) shows version 1.0.
 
 ## Where it stands (31 December 2026)
 
@@ -14,7 +29,6 @@
 |---|---|
 | Record or upload, pause, first draft, correction, English, search, download, send | Built; tested in a browser |
 | Android app 1.3 | Built and signed for 64-bit phones with Android 8 or later (about 406 MB, speech model inside). **1.3 has not been tried on a real phone yet**, so there is no public download |
-| Source code here | Still version 1.1. The code of 1.3 follows |
 | Online English helper | Online, opened only with an access code; one live sentence tested |
 | Sharing checked parts for training | Online, opened only with an access code; tested with one public clip. No real recordings until deleting is settled: an old copy could still be opened with the store’s key minutes after it was deleted |
 | Consent wording | Draft. A Hausa speaker has approved the new sentence about the sound (31 December 2026) |
@@ -28,17 +42,6 @@
 4. **Correct it.** The draft reads as one document. Tap any part to hear it, slower if needed, type over mistakes and tick what is right. The model's first version is always kept.
 5. **Make the English.** Four AI helpers clean up the text, look for mistakes, translate and check. Guesses are marked in yellow.
 6. **Finish.** Download or send one text file with the English, the words as spoken, the times, and what was checked. If the people recorded were told so, staff can also save a copy of the sound.
-
-<p>
-<img src="docs/media/rules.webp" width="32%" alt="The rules in Hausa, with two buttons: No, and I agree">
-<img src="docs/media/recording.webp" width="32%" alt="Recording: a clock, bars that move with the sound, and Pause and Stop buttons">
-<img src="docs/media/correct.webp" width="32%" alt="Correcting the Hausa draft: the open part has Play, Back 5 seconds, a speed button, the text to fix and a Checked tick">
-</p>
-<p>
-<img src="docs/media/english.webp" width="32%" alt="The English copy, with a guessed word marked in yellow">
-<img src="docs/media/finish.webp" width="32%" alt="The Finish page: Download corrected text, Send corrected text, Save the sound">
-<img src="docs/media/search.webp" width="32%" alt="Searching for karama finds ƙarama in a recording">
-</p>
 
 ### Every button on the Finish page
 

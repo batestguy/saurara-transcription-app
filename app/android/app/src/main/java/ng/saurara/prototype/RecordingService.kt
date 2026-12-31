@@ -21,6 +21,7 @@ import androidx.core.app.ServiceCompat
 import java.io.File
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.locks.LockSupport
 import kotlin.math.sqrt
 
 /**
@@ -61,6 +62,8 @@ class RecordingService : Service() {
                 started.countDown()
                 sound(this).outputStream().use { out ->
                     while (going) {
+                        if (rest != paused) turn(mic)
+                        if (paused) { LockSupport.parkNanos(1_000_000_000L); continue }
                         val n = mic.read(bytes, 0, bytes.size)
                         if (n < 0) break
                         out.write(bytes, 0, n)
@@ -74,6 +77,7 @@ class RecordingService : Service() {
                 failed = true
             } finally {
                 going = false
+                paused = false
                 mic.release()
                 if (awake.isHeld) awake.release()
                 Log.i(TAG, "record audio_s=%.1f".format(written / 2.0 / RATE))
@@ -83,6 +87,20 @@ class RecordingService : Service() {
                 stopSelf()
             }
         }.also { it.start() }
+    }
+
+    /** Pause or Continue was pressed. A pause really switches the microphone off. Runs on the recording thread. */
+    private fun turn(mic: AudioRecord) {
+        if (rest) {
+            mic.stop()
+            loud = 0.0
+            paused = true
+        } else {
+            try { mic.startRecording() } catch (t: IllegalStateException) { Log.e(TAG, "continue error=${t.javaClass.simpleName}") }
+            if (mic.recordingState == AudioRecord.RECORDSTATE_RECORDING) paused = false
+            else rest = true   // it did not come back: still paused, and the page says so
+        }
+        getSystemService(NotificationManager::class.java).notify(1, notice())
     }
 
     private fun loudness(bytes: ByteArray, n: Int): Double {
@@ -99,8 +117,10 @@ class RecordingService : Service() {
             NotificationChannel("recording", "Recording", NotificationManager.IMPORTANCE_LOW))
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         return NotificationCompat.Builder(this, "recording").setSmallIcon(R.drawable.ic_recording)
-            .setContentTitle("Saurara is recording").setContentText("Tap to open and stop.")
-            .setContentIntent(open).setOngoing(true).setUsesChronometer(true)
+            .setContentTitle(if (paused) "Paused" else "Saurara is recording")
+            .setContentText(if (paused) "The microphone is off. Tap to open and continue." else "Tap to open and stop.")
+            .setContentIntent(open).setOngoing(true).setOnlyAlertOnce(true)
+            .setUsesChronometer(!paused).setShowWhen(!paused).setWhen(System.currentTimeMillis() - written * 1000 / 2 / RATE)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE).build()
     }
 
@@ -116,6 +136,8 @@ class RecordingService : Service() {
         private const val SPARE_BYTES = 200L * 1024 * 1024
         @Volatile private var thread: Thread? = null
         @Volatile var going = false; private set
+        @Volatile var paused = false; private set
+        @Volatile private var rest = false   // what the user asked for last; the recording thread follows it
         @Volatile var failed = false; private set
         @Volatile var full = false; private set
         @Volatile var loud = 0.0; private set
@@ -133,7 +155,7 @@ class RecordingService : Service() {
             stop()
             sound(context).delete()
             note(context).writeText(note)
-            failed = false; full = false; loud = 0.0; written = 0
+            failed = false; full = false; loud = 0.0; written = 0; paused = false; rest = false
             started = CountDownLatch(1); ended = CountDownLatch(1)
             context.startForegroundService(Intent(context, RecordingService::class.java))
             val up = started.await(10, TimeUnit.SECONDS) && !failed
@@ -141,9 +163,23 @@ class RecordingService : Service() {
             return up
         }
 
+        /** Switches the microphone off, or on again in the same recording. False when that did not happen. Not for the main thread. */
+        fun pause(on: Boolean): Boolean {
+            rest = on
+            LockSupport.unpark(thread)
+            repeat(60) {
+                if (!going) return false
+                if (paused == on) return true
+                Thread.sleep(50)
+            }
+            rest = paused
+            return false
+        }
+
         /** Returns when the last sound is in the file. */
         fun stop() {
             going = false
+            LockSupport.unpark(thread)
             if (thread != null) ended.await(5, TimeUnit.SECONDS)
         }
 

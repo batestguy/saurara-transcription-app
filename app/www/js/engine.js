@@ -15,6 +15,8 @@ const base64 = (pcm) => new Promise((ok, no) => {
 export const recorder = native ? {
   start: (note) => phone('startRecording', { note: JSON.stringify(note) }),
   state: () => phone('recordingState', {}),
+  // Switches the microphone off, or on again in the same recording.
+  pause: (on) => phone('pauseRecording', { on }),
   // Ends a recording that is still going. Returns { pcm, note }, or null when there is none.
   async take() {
     const { bytes, note } = await phone('recorded', {});
@@ -89,10 +91,47 @@ export const unshare = (share) => sharing('/share/remove', JSON.stringify({ shar
 // False when the user backs out of the phone's save screen. A browser does not say.
 export async function saveText(name, text) {
   if (native) return (await phone('saveText', { name, text })).saved;
-  const url = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }));
+  download(name, new Blob([text], { type: 'text/plain;charset=utf-8' }));
+  return true;
+}
+function download(name, blob) {
+  const url = URL.createObjectURL(blob);
   Object.assign(document.createElement('a'), { href: url, download: name }).click();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
-  return true;
+}
+
+// The phone's own list of places to send a file: WhatsApp, email and so on. Only text goes this way, never sound.
+const asFile = (name, text) => ({ files: [new File([text], name, { type: 'text/plain' })] });
+export const canSend = native || !!navigator.canShare?.(asFile('a.txt', 'a'));
+export async function sendText(name, text) {
+  if (native) return phone('shareText', { name, text });
+  await navigator.share(asFile(name, text)).catch((e) => { if (e.name !== 'AbortError') throw new Error('It could not be sent. Download it instead.'); });
+}
+// The copy made for sending goes when the recording is deleted.
+export const forgetSent = () => { if (native) phone('forgetShared', {}).catch(() => {}); };
+
+// Saves a sound file where the user chooses. On a phone it goes over in pieces, so a long one never fills the memory.
+// False when the user backs out. told(share) hears how far it is, from 0 to 1.
+const PIECE = 960000;
+let saving = false;
+export async function saveSound(name, wav, told) {
+  if (!native) { download(name, wav); return true; }
+  if (saving) throw new Error('Another recording is still being saved. Try again when it is done.');
+  saving = true;
+  try {
+    if (!(await phone('openSound', { name })).saved) return false;
+    try {
+      for (let from = 0; from < wav.size; from += PIECE) {
+        told(from / wav.size);
+        await phone('soundPiece', { wav: await base64(wav.slice(from, from + PIECE)) });
+      }
+      await phone('closeSound', { whole: true });
+    } catch (e) {
+      await phone('closeSound', { whole: false }).catch(() => {});   // takes away the unfinished file
+      throw e;
+    }
+    return true;
+  } finally { saving = false; }
 }
 
 // Holds the phone's screen on while anything still needs it.

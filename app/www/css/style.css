@@ -53,6 +53,23 @@ button:active, .button:active { transform: scale(.98); }
 button:disabled { background: #e6e6ea; border-color: #e6e6ea; color: #5f6373; cursor: not-allowed; }
 .row { display: flex; align-items: center; justify-content: space-between; gap: .7rem; }
 
+/* When the app opens: the maker's logo, then the app's name. It goes by itself, so the app is reached even if the script fails. */
+#intro { position: fixed; z-index: 9; inset: 0; background: #fff; border-top: env(safe-area-inset-top) solid var(--indigo); animation: leave .3s 3s ease-in forwards; }
+#intro > div { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.2rem; }
+#intro p { margin: 0; color: var(--quiet); font-weight: 600; letter-spacing: .04em; animation: arrive .4s .1s ease-out backwards; }
+#intro img { width: min(78vw, 24rem, 65vh); height: auto; animation: arrive .5s .1s ease-out backwards, grow 1.8s linear; }
+#intro .name { background: var(--indigo); gap: .5rem; animation: arrive .3s 1.5s ease-out backwards; }
+#intro .name p { color: #fff; font-size: 1.15rem; letter-spacing: 0; animation-delay: 1.9s; }
+#intro b { color: #fff; font-size: min(19vw, 6rem); line-height: 1.15; letter-spacing: -.02em; animation: rise .5s 1.6s ease-out backwards; }
+.bars { display: flex; align-items: center; gap: 7px; width: min(68vw, 20rem); height: min(26vh, 9rem); }
+.bars i { flex: 1; height: 38%; background: var(--millet); border-radius: 9px; }
+.bars i:nth-child(3n) { height: 72%; } .bars i:nth-child(5n + 2) { height: 100%; } .bars i:nth-child(4n + 1) { height: 24%; } .bars i:nth-child(7n + 1) { height: 54%; }
+@keyframes arrive { from { opacity: 0; } }
+@keyframes rise { from { opacity: 0; transform: translateY(1.2rem); } }
+@keyframes grow { from { transform: scale(.94); } }
+@keyframes leave { to { opacity: 0; visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) { #intro :is(img, p, b) { animation: none; } }
+
 /* The two ways in, within reach of the thumb. */
 .dock { position: fixed; z-index: 2; inset: auto 0 0; display: flex; gap: .7rem;
   padding: 1.6rem max(1.1rem, 50% - 15.9rem) calc(1rem + env(safe-area-inset-bottom));
@@ -64,6 +81,12 @@ main:has(.dock), main:has(.follow) { padding-bottom: 8rem; }
 /* Home: the header runs on into a dark top across the full width. */
 .top { background: var(--indigo); color: #fff; margin-top: -1rem; padding: .3rem 0 .8rem;
   border-image: linear-gradient(var(--indigo) 0 0) fill 0 / 0 / 2px 100vmax 1px; /* paints past both sides without making the page wider */ }
+.finder { position: relative; margin: 1.1rem 0 0; }
+.finder .icon { position: absolute; left: 1rem; top: 1rem; color: var(--quiet); pointer-events: none; }
+input[type=search] { font: inherit; width: 100%; min-height: 56px; padding: .6rem 1rem .6rem 3rem; background: var(--paper); color: inherit; border: 1.5px solid var(--line); border-radius: 28px; }
+input[type=search]::placeholder { color: var(--quiet); opacity: 1; }
+.finder + .hint:not(:empty) { margin: 1rem 0 0; }
+.match { display: block; margin: .3rem 0 .5rem; line-height: 1.5; overflow-wrap: anywhere; }
 .list { list-style: none; margin: 1.1rem 0 0; padding: 0; }
 .list li { margin-bottom: .7rem; }
 .list a { display: block; padding: 1rem 1.1rem .8rem; border-radius: var(--tile); background: var(--paper); color: inherit; text-decoration: none; }
@@ -96,6 +119,8 @@ main:has(.dock), main:has(.follow) { padding-bottom: 8rem; }
 .round { width: 6.5rem; height: 6.5rem; flex-direction: column; gap: 0; border-radius: 50%; margin: .4rem 0 1.4rem;
   background: var(--millet); border-color: var(--millet); color: var(--ink); }
 .round .icon { width: 2.4rem; height: 2.4rem; }
+.rounds { display: flex; gap: 1.6rem; }
+.hold { background: none; border-color: var(--indigo-mid); color: #fff; }
 
 /* One recording as a strip of woven cloth, one band per part. */
 .strip { display: flex; gap: 3px; height: 12px; border-radius: 6px; overflow: hidden; }
@@ -124,6 +149,15 @@ input[type=file]:focus-visible + label { outline: 3px solid var(--indigo); outli
 .error { color: var(--stop); font-weight: 600; }
 .error:empty, .note:empty { display: none; }
 
+/* The rules, read by the person recorded */
+.rules { padding-left: 2.4rem; }
+.rules li + li { margin-top: .8rem; }
+.dock .button.no { flex: 1; }
+.dock .no ~ .button { flex: 2; }
+main > .chip { display: inline-block; }
+.ask { font-size: inherit; font-weight: 400; margin-bottom: .6rem; }
+.go { justify-content: space-between; min-height: 64px; border-radius: var(--tile); font-size: 1.15rem; }
+
 /* One recording */
 .naming .row { margin-bottom: 1.2rem; }
 .naming .row button { width: auto; margin: 0; }
@@ -147,6 +181,7 @@ input[type=text] { font: inherit; flex: 1; min-width: 0; min-height: 56px; paddi
 .play { width: 52px; height: 52px; min-height: 0; flex: none; padding: 0; margin: 0; gap: 0; border-radius: 50%; background: var(--indigo); border-color: var(--indigo); color: #fff; }
 .follow > .play { width: 56px; height: 56px; padding: 0; }
 :is(.play, .when):not(.on) .icon + .icon, :is(.play, .when).on .icon:first-child { display: none; }
+.when .i-pause { stroke-width: 4; }
 
 /* A part as spoken: listen, fix, tick */
 .part, .extra { background: var(--paper); border: 2px solid transparent; border-radius: var(--tile); padding: .8rem .9rem; margin-bottom: .8rem; }
@@ -160,6 +195,23 @@ input[type=text] { font: inherit; flex: 1; min-width: 0; min-height: 56px; paddi
 .part .row { justify-content: flex-start; }
 .time { font-weight: 600; font-size: 1rem; font-variant-numeric: tabular-nums; }
 .part .chip { width: fit-content; margin-top: .7rem; }
+/* The words as spoken read as one document. A tapped part opens as a card inside it. */
+.sheet .part { padding: .15rem .8rem; margin: 0 -.8rem; border-width: 0 0 0 3px; border-radius: 0; background: none; }
+.sheet .part + .part { margin-top: .3rem; }
+.sheet .part:has(.tools:not([hidden])) { border: 2px solid var(--indigo); border-radius: 14px; padding: .3rem .8rem .8rem; margin-block: .6rem; background: var(--paper); }
+.line { display: block; min-height: 48px; text-align: left; font-weight: 400; font-size: 1.12rem; line-height: 1.6; padding: .3rem 0; margin: 0;
+  border: 0; border-radius: 6px; background: none; color: inherit; }
+.line:active { transform: none; background: var(--indigo-soft); }
+.line:focus-visible { outline-offset: 0; }
+.line .time { font-size: .95rem; color: var(--quiet); }
+.line .ok { color: var(--indigo); margin-left: .4rem; }
+.line .ok .icon { width: 1.1rem; height: 1.1rem; stroke-width: 3; vertical-align: -.2rem; }
+.said { display: block; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 1.12rem; }
+.sheet .part .chip { margin: 0 0 .5rem; }
+.sheet .part .check:has(:checked), .sheet .part:has(.check :checked) .play { background: var(--indigo-soft); }
+.tools .plain { font-size: 1rem; }
+.tools .check { margin-top: .6rem; }
+.note button { margin: .6rem 0 0; }
 textarea { font: inherit; font-size: 1.12rem; line-height: 1.6; display: block; width: 100%; min-height: 3.4rem; margin: .5rem 0 0; padding: .4rem .2rem;
   resize: vertical; color: inherit; background: none; border: 0; border-bottom: 1.5px solid var(--line); border-radius: 0; }
 textarea:focus-visible { outline: none; border-bottom-color: var(--indigo); box-shadow: 0 1.5px var(--indigo); }
@@ -206,7 +258,8 @@ mark { background: #ffdf8a; color: inherit; border-radius: 4px; padding: .05em .
 .ear { height: 100%; flex: none; }
 .ear path { fill: none; stroke: #5b3420; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
 .ear .skin { fill: #a9683f; stroke: none; }
-@media (prefers-reduced-motion: no-preference) { .listen i { animation: hear 1.1s ease-in-out infinite alternate; } .listen i:nth-child(3n) { animation-delay: -.4s; } .listen i:nth-child(3n + 1) { animation-delay: -.8s; }
+@media (prefers-reduced-motion: no-preference) { :is(.listen, .bars) i { animation: hear 1.1s ease-in-out infinite alternate; } :is(.listen, .bars) i:nth-child(3n) { animation-delay: -.4s; } :is(.listen, .bars) i:nth-child(3n + 1) { animation-delay: -.8s; }
+  .bars i { animation-duration: .45s; }
   @keyframes hear { from { transform: scaleY(.55); } } }
 .see { background: none; border-color: var(--indigo-mid); color: #fff; width: auto; min-height: 48px; padding: .4rem 1.4rem; }
 /* What you get */
@@ -216,9 +269,14 @@ mark { background: #ffdf8a; color: inherit; border-radius: 4px; padding: .05em .
 .gives ul { margin: .6rem 0 0; padding-left: 1.1rem; }
 .gives li { margin: .4rem 0; }
 .gives + h2 { margin-top: 1.6rem; }
+.gives > :is(button, .button) { margin: 1rem 0 0; }
+.gives > p { margin: .6rem 0 0; }
 /* About */
 .maker { background: var(--paper); border-radius: var(--tile); padding: 1.1rem; }
 .maker img { display: block; width: 100%; height: auto; margin-bottom: 1.1rem; }
+.maker h3 { font-size: 1.15rem; margin: 0; }
+.maker .face { width: 7rem; border-radius: 50%; margin: .8rem 0; }
+.maker .button { margin: 0 0 .7rem; overflow-wrap: anywhere; } .maker .button:last-child { margin: 0; }
 .maker p { margin: .2rem 0 1rem; } .maker p:last-child { margin: .2rem 0 0; }
 
 /* What is inside: two places, and what passes between them. */
@@ -255,4 +313,5 @@ mark { background: #ffdf8a; color: inherit; border-radius: 4px; padding: .05em .
 @media (max-height: 44rem) { .dark .listen { height: 7.5rem; margin-bottom: 0; } .dark .listen ~ .writing { display: none; } .dark .picture:has(.listen) { margin: .8rem 0 1.2rem; } }
 /* Low: a phone on its side, or with its keyboard open. */
 @media (max-height: 30rem) { .bar.inner, .follow, .dock { position: static; } .follow { margin: 1.2rem -1.1rem -1rem; } main:has(.dock), main:has(.follow) { padding-bottom: 1rem; } html { scroll-padding: 0; } .dock { padding: 1rem 0; } .dark .dock { width: 100%; }
+  #intro p + img { width: 55vh; } .round { width: 5.5rem; height: 5.5rem; margin: 0 0 .6rem; }
   .dark .writing { display: none; } .dark .wave, .sound { height: 4rem; margin-block: .6rem; } .picture { margin: .4rem 0; } }

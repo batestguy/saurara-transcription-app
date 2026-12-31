@@ -58,15 +58,15 @@ async function play() {
   setInterval(() => { const p = doc().body; $('.gesture').className = `gesture${p.className === 'dark' ? ' dark' : p.querySelector('.follow') ? ' white' : ''}`; }, 100);
   await wait(300); mark('start'); await wait(3800);
 
-  await tell('Open Saurara and tap Record', 'Already have a recording? Tap Upload instead.', 1); card.classList.add('off'); await wait(3200);
-  await tap(find('.dock a', 'Record')); await until(() => find('.choice', 'Hausa'));
-  await tell('Ask permission', 'Choose the language, then read the words aloud. Start only when everyone agrees.', 2);
-  await tap(find('.choice', 'Hausa')); await wait(5200);
+  await tell('Open Saurara and tap Record', 'Already have a recording? Tap Upload voice instead.', 1); card.classList.add('off'); await wait(3200);
+  await tap(find('.dock a', 'Record')); await until(() => find('.go', 'Hausa'));
+  await tell('Ask permission', 'Choose the language, then hand over the phone. The person reads the rules and taps to agree.', 2);
+  await tap(find('.go', 'Hausa')); await wait(5200);
 
   await tell('Record the conversation', 'The bars move when the phone hears you. You can turn the screen off.', 3); await wait(900);
-  await tap(find('button', 'Everyone agreed, record')); await until(() => find('.round')); mark('sound', { from: 0 }); await wait(7500);
+  await tap(find('button', 'Na yarda')); await until(() => find('.round.main')); mark('sound', { from: 0 }); await wait(7500);
   mark('quiet'); mark('fast'); await until(() => find('.clock').textContent === '0:52'); mark('slow', { into: 2.5 });
-  await tell('Tap Stop when you finish', 'The recording is saved on the phone.', 3); await wait(700); await tap(find('.round'));
+  await tell('Tap Stop when you finish', 'The recording is saved on the phone.', 3); await wait(700); await tap(find('.round.main'));
   await until(() => /^#\/r\//.test(app.contentWindow.location.hash)); const id = app.contentWindow.location.hash.slice(4);
   await tell('Wait for the Hausa draft', 'The phone writes down what it heard. No internet needed. The wait is shortened here.', 4); await wait(1800);
   mark('fast'); await until(() => find('.part')); mark('slow', { into: 3 }); await wait(900);
@@ -74,29 +74,30 @@ async function play() {
   const parts = () => [...doc().querySelectorAll('.part')], turns = (await store.get(id)).turns;
   window.drafts = turns.map((t) => t.text);
   await tell('Listen and correct', 'This is your main job. In our test, about one Hausa word in three was wrong.', 5);
-  await look(1.5, 230); await wait(2200);
+  await look(1.5, 230); await wait(1200); await tap(parts()[0].querySelector('.line')); await wait(700);
   { const b = parts()[0].querySelector('.play'); await tap(b, () => { b.click(); mark('sound', { from: turns[0].start }); }); } await wait(3200);
   await correct(parts()[0].querySelector('textarea'), RIGHT[0], 75); await wait(900);
   mark('quiet'); await tell('Tick Checked when a part is right', 'The first draft is always kept.', 5); await tap(parts()[0].querySelector('.check input')); await wait(1500);
+  await tap(parts()[1].querySelector('.line')); await wait(500);
   { const b = parts()[1].querySelector('.play'); await tap(b, () => { b.click(); mark('sound', { from: turns[1].start }); }); } await wait(900);
   await correct(parts()[1].querySelector('textarea'), RIGHT[1], 40); await wait(500);
   mark('quiet'); await tap(parts()[1].querySelector('.check input')); await wait(900); await look();
 
   await tap(await until(() => find('.follow button', 'English'))); await until(() => find('.follow .main', 'Make English copy'));
-  await tell('Make the English', 'This needs internet. Only the text is sent. The sound stays on the phone.', 6); await wait(2600);
+  await tell('Make the English', 'This needs internet.', 6); await wait(2600);
   await tap(find('.follow .main')); const code = await until(() => { const c = find('#code'); return c?.offsetParent && c; });
   await tell('The first time, enter your access code', 'We give one to each organisation. This one is made up.', 6); await look(1.5, 230);
   for (const c of 'DEMO-CODE-2026') { code.value += c; await wait(110); } await wait(900);
   await tap(find('.naming:not([hidden]) button', 'Continue')); await until(() => find('.read')); await until(() => find('.count', 'Ready'));
 
   await tell('Read the English', 'Yellow words are guesses, so check those first. Tap any sentence to change it.', 7); await wait(6200); await look();
-  await tell('Download', 'Tap Download and choose where to save it.', 8); await wait(900);
-  await tap(find('.follow button', 'Download')); const file = await until(() => app.contentWindow.film.file); await wait(600);
+  await tell('Finish', 'Tap Finish, then download the corrected text.', 8); await wait(900);
+  await tap(find('.follow button', 'Finish')); await tap(await until(() => find('button', 'Download corrected'))); const file = await until(() => app.contentWindow.film.file); await wait(600);
   paper.querySelector('.name').textContent = file.name; paper.querySelector('pre').textContent = file.text.replace(/^\ufeff/, '').replaceAll('\r\n', '\n');
   paper.hidden = false; hold.style.opacity = 0; await tell('This is what you get', 'One text file (.txt) with the English, the Hausa, the times, and what was checked. It opens on any phone or computer.', 8); await wait(9500);
 
   paper.hidden = true; hold.style.opacity = 1; app.contentWindow.location.hash = '#/inside'; await until(() => find('.place')); app.contentWindow.scrollTo(0, 0);
-  await tell('The sound stays on the phone', 'Only the text goes out, and only after everyone agrees.'); await look(1.5, 230); await wait(4200);
+  await tell('What is inside', 'Speech becomes text on the phone, then English on our server.'); await look(1.5, 230); await wait(4200);
   app.contentWindow.location.hash = '#/features'; await until(() => find('.gives + h2')); app.contentWindow.scrollTo(0, 0);
   await Promise.all([look(1.5, -230), glide(find('.gives + h2'), 170), tell('What it cannot do yet', 'The app says this too.')]); await wait(4000);
   card.querySelector('.ear').style.display = 'none'; card.querySelector('img').hidden = false;

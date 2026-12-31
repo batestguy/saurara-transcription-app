@@ -13,7 +13,8 @@ Short overview for the NGO: `../docs/architecture.html`.
 `www/` holds the screens the APK will also load. `dev-server/server.py` stands in for the phone's
 speech engine, using the pinned Omnilingual model under `.local/`. Recordings are kept in the
 browser's own storage; clearing site data deletes them. Each part of a transcript can be played,
-corrected and ticked as checked; the model's original text is kept unchanged. Not connected yet: training upload.
+corrected and ticked as checked; the model's original text is kept unchanged. Sharing for training works only in the phone app.
+"Send corrected text" shows only in browsers that can send files.
 
 **On a drawn phone:** http://localhost:8765/phone. For the English page also start the helper, and once make the samples:
 
