@@ -1,12 +1,16 @@
 # STATE.md — the repo's single state note, updated 31 December 2026. Read this first; `Saurara.txt` is the spec, `DECISIONS.md` the decisions.
 
-## Handoff — start here next session (29 December 2026, 19:00)
+## Handoff — start here next session (closed 31 December 2026)
 
 **The deliverable is an Android phone app for an NGO.** It records or takes in Hausa (or English) speech, writes a first draft on the phone, staff correct it, DeepSeek makes an English draft through our online helper, and the result is one `.txt` file. New on 29 Dec: corrected parts can be shared for training. After this: Saurara Insights, then release both. One step at a time; report after each.
 
-**Stopped at a question to the owner, not answered yet:** may the lock (step 1 below) be added to the online helper and tested with the same public clip? The owner answered "document this, we will continue later". **Do not build or deploy the lock before a yes.**
+**Closed on 31 Dec 2026, at the owner's word.** App 1.3, its README, film and featured-projects entry are public as a trial version; nothing is half-built. **Do first next time:** (1) the owner tries 1.3 on a real phone, which has never been done with this version; (2) the owner decides about deleting: the lock (step 1 below), or a softer sentence in the app. Until then, no real interviews in sharing and no access codes for them.
 
-**30 Dec, owner: rules page and new page order (`DECISIONS.md` §21), built in `app/www/` and in app file 1.2.** The demo film and the pictures in `docs/media/` show the old pages. The demo script `preview/demo.js` was changed to follow the new pages but not run. `node .local/browser-test/run-look.mjs` walks all seven pages with axe and pictures. The older page tests can run side by side on different ports: `load.js stepA.js round3.js`, `english.js recording.js seed-a11y.js a11y.js`, `home.js`. The owner says the app worked when they tested it (30 Dec); which phone, which parts and how fast is not recorded.
+**Clean-up of 31 Dec:** about 7.5 GB freed. The first app build will be slow and needs internet (about 1.3 GB), and there is no older app file to go back to. What was deleted and how to get it back: the "Removed" line further down.
+
+**Question to the owner, not answered yet:** may the lock (step 1 below) be added to the online helper and tested with the same public clip? The owner answered "document this, we will continue later". **Do not build or deploy the lock before a yes.**
+
+**30 Dec, owner: rules page and new page order (`DECISIONS.md` §21), built in `app/www/` and in app file 1.2.** The film and pictures were redone for 1.3 on 31 Dec. `node .local/browser-test/run-look.mjs` walks all seven pages with axe and pictures. The older page tests can run side by side on different ports: `load.js stepA.js round3.js`, `english.js recording.js seed-a11y.js a11y.js`, `home.js`. The owner says the app worked when they tested it (30 Dec); which phone, which parts and how fast is not recorded.
 
 **31 Dec, owner: version 1.3 (`DECISIONS.md` §22), built in `app/www/`, tried by the owner in the browser ("looks good"), and built as app file 1.3.** Two opening screens; pause, back 5 seconds and speed inside a part; Pause while recording; "Send corrected text"; "Save the sound" (only for recordings agreed to under the new wording); search. The owner reports that a Hausa speaker says the wording is okay (31 Dec); taken as the new sentence about the sound. The app still says "Draft wording": the owner has not said whether that label may go, or whether the second question was checked too. README pictures: `readme-pics.mjs`. Test: `node .local/browser-test/run-13.mjs browser` and `… phone` (can run side by side).
 
@@ -14,7 +18,7 @@
 
 | Piece | State |
 |---|---|
-| Phone app file | **1.3** (version code 4, 31 Dec), `ng.saurara.app`, same signature as 1.2: `.local/deliverable/Saurara 1.3.apk` (406 MB). Checked: signature, version, pages identical to `app/www/`, no signing password, access code or key-shaped text in files under 100 MB. **1.3 has not run on a phone.** `Saurara 1.2.apk` is kept beside it until 1.3 has. 1.1 was deleted to save space; the build folder's copy was moved, not kept |
+| Phone app file | **1.3** (version code 4, 31 Dec), `ng.saurara.app`, same signature as 1.2: `.local/deliverable/Saurara 1.3.apk` (406 MB). Checked: signature, version, pages identical to `app/www/`, no signing password, access code or key-shaped text in files under 100 MB. **1.3 has not run on a phone.** No older app file is kept (1.1 and 1.2 were deleted to save space); the build folder's copy was moved, not kept |
 | English helper (DeepSeek) | Online at `saurara-helper.lafiya-pwa.workers.dev`, owner's Cloudflare account, at most 5 USD in all; 0.0037 USD used |
 | Sharing for training | Online, for holders of an access code (only the owner has one). Works, but **no real recordings yet**: a hidden old copy outlives deleting |
 | Demo film | **1.3 film (161 s, 31 Dec)**, public at `batestguy/batestguy` `media/saurara-demo.mp4` with the owner's yes, copy in `.local/deliverable/Saurara 1.3 demo.mp4`. Checked with a picture every 2.5 s and the sound times; not listened to by Claude. Sending, saving the sound and uploading are acted, and the last card says so. No "cannot do yet" part, by owner's wish |
@@ -67,7 +71,7 @@ All passed on 29 Dec, except the leftover copy (below). `python` is `.local/saur
 - The internet line is slow and drops: `wrangler d1 execute --remote` and name look-ups failed once each and worked on retry. After a cut-off live test, look in the store before starting another: the first one had left its clip there.
 - A new local test database needs `schema.sql` **and** `.local/wrangler/test.sql`; the database's number changed when it went online.
 - Never print keys or access codes; never put one in `app/www/` or `app/android/`. `loggingBehavior: none` must stay, or the shell may print transcripts.
-- Gradle downloads itself again if `C:\Users\<user>\.gradle` is cleared (about 240 MB).
+- Gradle downloads itself again if `C:\Users\<user>\.gradle` is cleared, as it was on 31 Dec 2026 (it held about 1.3 GB, with the build libraries).
 
 ## Complete phone app — 29 December 2026 (owner: "build everything including the Hausa to English before giving me")
 
@@ -80,7 +84,7 @@ All passed on 29 Dec, except the leftover copy (below). `python` is `.local/saur
 - **Final app file, checked:** package, version, signature, pages identical to `app/www/`, real address inside; DeepSeek key, access code and signing password searched for in every file and not found.
 - **Older page tests after these changes:** `home`, `english`, `load`, `recording`, `stepA`, `round3`, `a11y` pass (`a11y.js` needs `english.js` then `seed-a11y.js` first, or its English pages say "Recording not found"). axe could not judge the contrast of one item on each English page.
 - **Not checked:** a real phone, so neither the recorder nor the speech engine has run on Android as built now; English from the phone app itself over the internet; a phone call during recording.
-- **Removed:** old debug builds and `.local/apk-probes/`. `.local/T57/` (old on-phone translator) is kept, because the English baseline in `evaluation/agent-spike/` uses it.
+- **Removed:** old debug builds and `.local/apk-probes/`. Clean-up of 31 Dec 2026: on the owner's word, `Saurara 1.2.apk`, the public FLEURS test shards (`.local/saurara-eval/fleurs/`; `make_samples.py` and `evaluate.py --local-parquet-dir` need them downloaded again) and `C:\Users\<user>\.gradle` (about 1.3 GB, downloaded again at the next build) were deleted. Also the build output, test-browser profiles, download caches (Whisper base included) and the old on-phone translator in `.local/T57/` (model and venv; scripts and logs kept) were deleted. The English baseline in `evaluation/agent-spike/` keeps its results; re-running it needs `Helsinki-NLP/opus-mt-ha-en` downloaded again at the revision in `app/TRANSLATION-PIN.md`, and a new venv.
 
 ## Sharing for training — 29 December 2026 (owner: "build the feature of uploading voice and transcripts after correction")
 

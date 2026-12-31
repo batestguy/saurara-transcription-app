@@ -13,9 +13,9 @@ This public repo will hold both products in one place, **two folders, one contra
   the prose contract. **The contract is the only link between the two products.** Insights builds
   on what the app exports; change the contract on both sides together.
 
-Current stage (29 Dec 2026, details in the handoff at the top of `STATE.md`): Phase 0 documents are done; on owner direction a **whole-loop
+Current stage (31 Dec 2026, app 1.3 public as a trial version; details in the handoff at the top of `STATE.md`): Phase 0 documents are done; on owner direction a **whole-loop
 prototype** is being built under `app/`, **as a mobile HTML version tried in a browser first; the
-Android emulator is no longer used** and the APK after it (`DECISIONS.md` §16; it now builds but has not run on a phone). Emulator steps in
+Android emulator is no longer used** and the APK after it (`DECISIONS.md` §16; 1.3 is built but has not run on a phone). Emulator steps in
 the older `.agent/` plans are superseded. **Pilot first, training later** (§17), with DeepSeek English in the app
 (§18): polish, real phone, helper online (done), then Insights, then release. Sharing corrected parts for training is built (§20); **no real recordings until deleting is settled**. `insights/` does not exist yet. Do not invent other
 build/test commands — create the scaffolding when a phase needs it.
@@ -160,7 +160,7 @@ build/test commands — create the scaffolding when a phase needs it.
   `evaluation/test-manifest.csv`; results to `evaluation/results/<run-name>-per-file.csv`.
   Quick check: `python evaluation/evaluate.py --self-test` (stdlib only). Full runs use the
   pinned py3.12 venv (`evaluation/requirements.txt`) under the gitignored `.local/saurara-eval/`
-  (venv, FLEURS shards, models, HF and pip caches; moved from `%TEMP%` to D: on 21 Dec 2026).
+  (venv and the Omnilingual model; FLEURS shards and caches were deleted 31 Dec 2026, download again if needed; moved from `%TEMP%` to D: on 21 Dec 2026).
   Options: `--backend`, `--model-dir`, `--run-name`,
   `--limit-per-condition`, `--local-parquet-dir`, `--overwrite`.
 - **Where things live (owner, 21 Dec 2026):** everything for this project stays on D: inside the
